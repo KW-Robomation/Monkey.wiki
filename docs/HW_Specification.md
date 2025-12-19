@@ -70,7 +70,7 @@
 
 Plotto Path 포맷에서는 별도의 Control Byte로 표현됩니다.
 
-자세한 구조는 [Plotto Path](https://github.com/KW-Robomation/Monkey/blob/main/docs/Plutto_Path.md) 문서를 참고합니다.
+자세한 구조는 [Plotto Path](Plotto_Path.md) 문서를 참고합니다.
 
 ---
 
