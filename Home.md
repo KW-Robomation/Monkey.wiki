@@ -5,7 +5,7 @@
 
 ## Documentation
 
-- [HW_Specification.md](https://github.com/user-attachments/files/24253403/HW_Specification.md)
+- [HW_Specification.md](HW_Specification)
 - [Parsing.md](https://github.com/user-attachments/files/24253405/Parsing.md)
 - [Plotto_Path.md](https://github.com/user-attachments/files/24253406/Plotto_Path.md)
 - [Terminology.md](https://github.com/user-attachments/files/24253402/Terminology.md)
