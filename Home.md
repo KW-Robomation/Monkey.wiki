@@ -5,9 +5,9 @@
 
 ## Documentation
 
-- [HW_Specification.md](https://github.com/user-attachments/files/24253403/HW_Specification.md)
-- [Parsing.md](https://github.com/user-attachments/files/24253405/Parsing.md)
-- [Plotto_Path.md](https://github.com/user-attachments/files/24253406/Plotto_Path.md)
-- [Terminology.md](https://github.com/user-attachments/files/24253402/Terminology.md)
-- [Dashboard.md](https://github.com/user-attachments/files/24253404/Dashboard.md)
-- [Function.md](https://github.com/user-attachments/files/24253407/Function.md)
+- [HW_Specification](HW_Specification)
+- [Parsing](Parsing)
+- [Plotto_Path](Plotto_Path)
+- [Terminology](Terminology)
+- [Dashboard](Dashboard)
+- [Function](Function)
