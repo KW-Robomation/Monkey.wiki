@@ -180,7 +180,7 @@ Forward Kinematics를 수행하여
 ## 9. 문서 간 참조 관계
 
 - SVG 입력 및 파싱 과정: [Parsing](Parsing)
-- 통신 포맷 및 데이터 구조: [plotto Path](plotto_Path)
+- 통신 포맷 및 데이터 구조: [Plotto Path](plotto_Path)
 - 하드웨어 기준 및 관절 제약: [HW Specification](HW_Specification)
 - 용어 정의: [Terminology](Terminology)
 
