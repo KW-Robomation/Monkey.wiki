@@ -7,7 +7,7 @@
 
 - [HW_Specification](HW_Specification)
 - [Parsing](Parsing)
-- [Plotto_Path](Plotto_Path)
+- [Plotto Path](Plotto_Path)
 - [Terminology](Terminology)
-- [Dashboard](Dashboard_UI)
-- [Function](Function)
+- [Dashboard UI Interaction](Dashboard_UI)
+- [Code](Code)
