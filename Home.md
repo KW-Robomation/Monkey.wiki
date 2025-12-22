@@ -9,5 +9,5 @@
 - [Parsing](Parsing)
 - [Plotto_Path](Plotto_Path)
 - [Terminology](Terminology)
-- [Dashboard](Dashboard)
+- [Dashboard](Dashboard_UI)
 - [Function](Function)

@@ -128,16 +128,16 @@ plotto 프로젝트에서 정의한
 고정 크기 데이터로 압축하여 표현합니다.
 
 자세한 구조는  
-[plotto Path 문서](plotto_Path.md)를 참고합니다.
+[plotto Path 문서](plotto_Path)를 참고합니다.
 
 ---
 
 ## 6. 문서 간 참조 관계
 
-- SVG Parsing 처리: [Parsing](Parsing.md)
-- 하드웨어 기준 및 제원: [HW Specification](HW_Specification.md)
-- plotto Path 구조 및 통신 방식: [plotto Path](plotto_Path.md)
-- plotto 전체 함수 설명: [Function](Function.md)
+- SVG Parsing 처리: [Parsing](Parsing)
+- 하드웨어 기준 및 제원: [HW Specification](HW_Specification)
+- plotto Path 구조 및 통신 방식: [plotto Path](plotto_Path)
+- plotto 전체 함수 설명: [Function](Code)
 
 본 문서는 위 문서들의  
 개념적 기반(reference) 역할을 수행합니다.
