@@ -179,10 +179,10 @@ Forward Kinematics를 수행하여
 
 ## 9. 문서 간 참조 관계
 
-- SVG 입력 및 파싱 과정: [Parsing](Parsing.md)
-- 통신 포맷 및 데이터 구조: [plotto Path](plotto_Path.md)
-- 하드웨어 기준 및 관절 제약: [HW Specification](HW_Specification.md)
-- 용어 정의: [Terminology](Terminology.md)
+- SVG 입력 및 파싱 과정: [Parsing](Parsing)
+- 통신 포맷 및 데이터 구조: [Plotto Path](plotto_Path)
+- 하드웨어 기준 및 관절 제약: [HW Specification](HW_Specification)
+- 용어 정의: [Terminology](Terminology)
 
 본 문서는 위 문서들에서 정의된 개념을 기반으로  
 plotto 시뮬레이터의 실제 동작 방식을 설명합니다.
