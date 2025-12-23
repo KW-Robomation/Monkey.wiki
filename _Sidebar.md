@@ -17,6 +17,7 @@
   <li><a href="Plotto_Path">🛣️ Plotto Path</a></li>
   <li><a href="Terminology">📖 Terminology</a></li>
   <li><a href="Dashboard_UI">🖥️ Dashboard UI</a></li>
+  <li><a href="Ideas">🤔 Ideas</a></li>
 </ul>
 
 <hr/>
@@ -26,7 +27,7 @@
 <details>
   <summary>📂 Code Structure</summary>
   <ul>
-    <li><a href="Code">📌 Overview</a></li>
+    <li><a href="code/Code">📌 Overview</a></li>
     <li><a href="code/Spine">🦴 Spine</a></li>
     <li><a href="code/Dashboard">📊 Dashboard</a></li>
     <li><a href="code/Sketch">✏️ Sketch</a></li>

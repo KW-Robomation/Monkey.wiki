@@ -247,13 +247,15 @@ popup_box.style("user_select", "none");
 
 ## 3. 키보드 이벤트 처리: 화살표 키로 관절 제어
 
-#### 키 입력 처리
+### 3.1. 키 입력 처리
 
 ```javascript
 window.addEventListener("keydown", (e) => { ... })
 ```
 
+
 화살표 키 입력을 통해 관절 각도를 실시간으로 조절하는 이벤트 리스너입니다.
+
 
 - **J1 관절 (좌/우 회전)**
 
@@ -265,8 +267,8 @@ window.addEventListener("keydown", (e) => { ... })
   - `ArrowUp` → `targetAngles[1] += KEY_STEP`
   - `ArrowDown` → `targetAngles[1] -= KEY_STEP`
   - **범위 제한: -100° ~ 15°**
-
-#### 처리 흐름
+---
+### 3.2. 처리 흐름
 
 | 순서    | 절차                                                                          |
 | ------- | ----------------------------------------------------------------------------- |
@@ -278,7 +280,100 @@ window.addEventListener("keydown", (e) => { ... })
 
 > 화살표 키 입력으로도 슬라이더와 동일하게 `targetAngles`가 업데이트되며, 이후 로봇팔이 제어 루프에서 목표 각도로 움직입니다.
 
-## 4. 실시간 관절 제어 루프: control() 함수
+## 4. control() 함수 : 실시간 관절 제어 루프
+
+주기적으로 호출되어 로봇팔의 각도를 업데이트하는 루프 역할을 합니다.
+
+호출마다 로봇팔 각 관절의 목표 각도를 입력으로 받아,
+엔코더 값으로 변환·반영하는 **실시간 관절 제어 루프** 역할을 수행합니다.
+
+본 함수는 `초기화`, `상태 동기화`, `사용자 입력 처리`, `보간 및 엔코더 갱신`의 네 단계로 구성됩니다.
+
+주요 기능은 다음과 같습니다.
+
+### 주요 기능
+
+1. **초기화 처리 (최초 1회 실행)**
+
+    ```javascript
+      if (!init) {
+        init = true;
+
+          angles = [
+          Math.round($("encoder.joint_1").d), // J1
+          Math.round($("encoder.joint_2").d), // J2
+        ];
+      //  ...(중략)...
+    ```
+
+    함수가 최초 호출될 때만 실행되는 초기화 단계입니다.
+
+    현재 엔코더 값을 기준으로 내부 각도 상태(angles)를 설정하여,
+    제어 루프가 실제 로봇의 현재 자세에서 시작되도록 합니다.
+
+    ---
+
+2. **UI 슬라이더와 상태 동기화**
+
+    ```javascript
+    if (select("#angle_J1").node()) {
+      select("#angle_J1").property("value", angles[0]);
+    }
+    if (select("#angle_J2").node()) {
+      select("#angle_J2").property("value", angles[1]);
+    }
+    ```
+
+    초기화된 관절 각도를 UI 슬라이더에 반영하는 단계입니다.
+
+    이를 통해 내부 제어 상태와 사용자 인터페이스 간의 값 불일치를 방지하고,
+
+    사용자가 현재 관절 상태를 직관적으로 확인할 수 있도록 합니다.
+
+    ---
+
+3. **사용자 입력 값 처리**
+
+    ```javascript
+    if (select("#angle_J1").node()) {
+      $("encoder.joint_1").d = degToStep(
+        parseFloat(select("#angle_J1").property("value"))
+      );
+    }
+    if (select("#angle_J2").node()) {
+      $("encoder.joint_2").d = degToStep(
+        parseFloat(select("#angle_J2").property("value"))
+      );
+    }
+    ```
+
+    매 프레임마다 슬라이더로부터 입력된 관절 각도를 읽어,
+    엔코더 단위(step)로 변환하여 제어 입력으로 즉시 반영합니다.
+
+    DOM 요소 존재 여부를 확인함으로써,
+    UI가 없는 환경에서도 안정적으로 동작하도록 구성되어 있습니다.
+
+---
+
+4. **관절 각도 보간 및 엔코더 값 갱신**
+
+    ```javascript
+    let lerpSpeed = 0.05;
+    angles[0] += (targetAngles[0] - angles[0]) * lerpSpeed;
+    angles[1] += (targetAngles[1] - angles[1]) * lerpSpeed;
+
+    $("encoder.joint_1").d = degToStep(angles[0]);
+    $("encoder.joint_2").d = degToStep(angles[1]);
+    ```
+
+    현재 각도(angles)에서 목표 각도(targetAngles)로
+    부드럽게 이동하도록 선형 보간(LERP)을 적용하는 단계입니다.
+
+    보간된 결과는 엔코더 값으로 변환되어 실제 관절 구동 값으로 적용되며,
+    급격한 각도 변화 없이 안정적인 움직임을 보장합니다.
+
+---
+
 
 
 ## 5. 파일 드래그 앤 드롭 처리: `setupSvgDragDrop(popup_box_selection)`
@@ -286,101 +381,238 @@ window.addEventListener("keydown", (e) => { ... })
 `setupSvgDragDrop()` 함수는 대시보드 상단의 SVG/TXT 드롭 영역에 **파일 드래그 앤 드롭 이벤트**를 연결합니다.  
 사용자가 파일을 드롭하면 자동으로 로딩 및 처리 과정을 수행하며, UI 상태 표시도 갱신됩니다.
 
-###  주요 기능
+### 주요 기능
 
-1. **중복 등록 방지**  
-    ```javascript
-    if (el.__svg_drop_ready__) return;
-    el.__svg_drop_ready__ = true;
-    ```
+1. **중복 등록 방지**
+
+   ```javascript
+   if (el.__svg_drop_ready__) return;
+   el.__svg_drop_ready__ = true;
+   ```
+
    - DOM 노드에 `__svg_drop_ready__` 플래그를 두어 한 번만 이벤트를 등록.
 
-2. **드래그 오버 / 드래그 리브 이벤트**  
-    ```javascript
-    el.addEventListener("dragover", e => { e.preventDefault(); el.style.outline = "3px dashed #4aa3ff"; });
-    el.addEventListener("dragleave", () => { el.style.outline = ""; });
-    ```
-   - `dragover` → 기본 동작 방지, 영역 강조 표시 (파란 점선)  
+2. **드래그 오버 / 드래그 리브 이벤트**
+
+   ```javascript
+   el.addEventListener("dragover", (e) => {
+     e.preventDefault();
+     el.style.outline = "3px dashed #4aa3ff";
+   });
+   el.addEventListener("dragleave", () => {
+     el.style.outline = "";
+   });
+   ```
+
+   - `dragover` → 기본 동작 방지, 영역 강조 표시 (파란 점선)
    - `dragleave` → 강조 해제
 
-3. **드롭 이벤트 처리**  
-    ```javascript
-    const file = e.dataTransfer.files[0];
-    const isSvg = file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
-    const isTxt = file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt");
-    ```
-   - 드롭된 파일 확인 (`SVG` 또는 `TXT(plot)`만 허용)  
-   - 상태 표시 업데이트: `lastSvgName`, `lastSvgSize`, `lastSvgStatus`  
-   - 로딩 상태: `"Loading..."`  
+3. **드롭 이벤트 처리**
 
-4. **SVG 파일 처리**  
-    ```javascript
-    if (isSvg) {
-    if (typeof window.rebuildFromSvgText === "function") {
-        window.rebuildFromSvgText(text);
-        lastSvgStatus = `SVG Loaded ✅ (${(file.size/1024).toFixed(1)} KB)`;
-    } else {
-        lastSvgStatus = "rebuildFromSvgText() missing ❌";
-        alert("rebuildFromSvgText()가 없습니다. Sketch.js에 전역 함수로 추가해 주세요.");
-    }
-    }
-    ```
-   - 텍스트에 `<svg>` 태그 존재 여부 확인  
-   - `rebuildFromSvgText(text)` 호출 → SVG를 화면/경로 데이터로 변환  
-   - 상태 표시: `"SVG Loaded ✅ (크기 KB)"`  
+   ```javascript
+   const file = e.dataTransfer.files[0];
+   const isSvg =
+     file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg");
+   const isTxt =
+     file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt");
+   ```
+
+   - 드롭된 파일 확인 (`SVG` 또는 `TXT(plot)`만 허용)
+   - 상태 표시 업데이트: `lastSvgName`, `lastSvgSize`, `lastSvgStatus`
+   - 로딩 상태: `"Loading..."`
+
+4. **SVG 파일 처리**
+
+   ```javascript
+   if (isSvg) {
+     if (typeof window.rebuildFromSvgText === "function") {
+       window.rebuildFromSvgText(text);
+       lastSvgStatus = `SVG Loaded ✅ (${(file.size / 1024).toFixed(1)} KB)`;
+     } else {
+       lastSvgStatus = "rebuildFromSvgText() missing ❌";
+       alert(
+         "rebuildFromSvgText()가 없습니다. Sketch.js에 전역 함수로 추가해 주세요."
+       );
+     }
+   }
+   ```
+
+   - 텍스트에 `<svg>` 태그 존재 여부 확인
+   - `rebuildFromSvgText(text)` 호출 → SVG를 화면/경로 데이터로 변환
+   - 상태 표시: `"SVG Loaded ✅ (크기 KB)"`
    - 오류 시 알림 및 상태 업데이트
 
-5. **TXT(plot) 파일 처리**  
-    ```javascript
-    if (isTxt) {
-    const bytes = parsePlotTxt(text);
-    plotto.plot = bytes;
-    plotto.motionJson = plotDecode(bytes);
-    plotto.jsonBuilt = true;
-    if (typeof startJsonPlayback === "function") startJsonPlayback();
-    }
-    ```
-   - `plotDecode(text)` 함수를 사용해 바이트 데이터를 디코딩 → `plotto.motionJson` 생성  
-   - `plotto.plot`에 원본 바이트 저장  
-   - 재생 초기화: `startJsonPlayback()` 호출  
-   - 상태 표시: `"TXT Plot Loaded ✅ (크기 KB, 바이트 수, 명령 수)"`  
+5. **TXT(plot) 파일 처리**
+
+   ```javascript
+   if (isTxt) {
+     const bytes = parsePlotTxt(text);
+     plotto.plot = bytes;
+     plotto.motionJson = plotDecode(bytes);
+     plotto.jsonBuilt = true;
+     if (typeof startJsonPlayback === "function") startJsonPlayback();
+   }
+   ```
+
+   - `plotDecode(text)` 함수를 사용해 바이트 데이터를 디코딩 → `plotto.motionJson` 생성
+   - `plotto.plot`에 원본 바이트 저장
+   - 재생 초기화: `startJsonPlayback()` 호출
+   - 상태 표시: `"TXT Plot Loaded ✅ (크기 KB, 바이트 수, 명령 수)"`
    - 유효하지 않은 TXT 파일은 경고 메시지 표시
 
-6. **에러 처리**  
-    ```javascript
-    catch(err) {
-    console.error(err);
-    lastSvgStatus = "Read failed ❌";
-    alert(`파일 읽기/처리 실패: ${err?.message || err}`);
-    }
-    ```
-   - 읽기/처리 실패 시 콘솔 출력 및 상태 표시 `"Read failed ❌"`  
+6. **에러 처리**
+   ```javascript
+   catch(err) {
+   console.error(err);
+   lastSvgStatus = "Read failed ❌";
+   alert(`파일 읽기/처리 실패: ${err?.message || err}`);
+   }
+   ```
+   - 읽기/처리 실패 시 콘솔 출력 및 상태 표시 `"Read failed ❌"`
    - 사용자에게 alert로 알림
 
-#### 참고
+### 참고
 
-- **TXT 파서** (`parsePlotTxt`)  
+- **TXT 파서** (`parsePlotTxt`)
+
+  ```javascript
+  function parsePlotTxt(text) {
+    return text
+      .trim()
+      .split(/\s+/)
+      .map(Number)
+      .filter((n) => Number.isInteger(n) && n >= 0 && n <= 255);
+  }
+  ```
+
+  - 공백과 줄바꿈 기준으로 숫자 추출
+  - 0~255 범위의 정수만 필터링
+
+- **상태 표시 DOM**
+  ```javascript
+  const t = document.getElementById("svg_status_text");
+  t.textContent = `FILE: ${lastSvgName} | ${lastSvgStatus}`;
+  ```
+  - `#svg_status_text` 요소에 파일 이름과 처리 상태 출력
+
+> 사용자는 파일을 드래그 앤 드롭만 해도, 자동으로 SVG/TXT를 로딩하고 대시보드와 로봇팔 제어에 필요한 데이터로 변환할 수 있습니다.
+
+## 6. downloadPlotTxtDecSpace(filename) 함수 : 플롯 데이터 내보내기
+
+`downloadPlotTxtDecSpace()` 함수는 현재 메모리에 저장된 플롯 데이터(`plotto.plot`)를  
+**10진수 공백 구분 형식의 `.txt` 파일로 다운로드**할 수 있도록 하는 기능입니다.
+
+UI의 **"Download TXT" 버튼**에 연결되어 있으며,
+플롯 데이터를 외부 파일로 영구 저장(export)하는 역할을 담당합니다.
+
+주요 기능은 다음과 같습니다.
+
+### 주요 기능
+
+1. **플롯 데이터 유효성 검사**
+   ```javascript
+   if (!plotto.plot || plotto.plot.length === 0) {
+     alert("plot 비어있음 (plotEncode 먼저 수행됐는지 확인)");
+     return;
+   }
+   ```
+    메모리에 플롯 데이터가 존재하는지 확인합니다.
+
+    데이터가 없을 경우, 저장할 수 없음을 사용자에게 알리고
+    함수 실행을 즉시 중단합니다.
+
+    이에 따라 빈 파일이 생성되는 상황을 방지할 수 있습니다.
+
+---
+
+
+2. **플롯 데이터 텍스트 변환 및 파일 생성**
     ```javascript
-    function parsePlotTxt(text) {
-     return text.trim().split(/\s+/).map(Number).filter(n => Number.isInteger(n) && n>=0 && n<=255);
-    }
+    const text = plotto.plot.join(" "); // 10진수 공백 구분 문자열
+    const blob = new Blob([text], {
+      type: "text/plain;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
     ```
-  - 공백과 줄바꿈 기준으로 숫자 추출  
-  - 0~255 범위의 정수만 필터링  
+    plotto.plot 배열에 저장된 값을
+    10진수 숫자들을 공백으로 구분한 문자열 형식으로 변환합니다.
 
-- **상태 표시 DOM**  
+    변환된 문자열을 기반으로 평문(text/plain) 형식의 .txt 파일을 생성하는데,
+
+    이 형식은 사람이 읽기 쉽고,
+    이후 동일한 플롯을 다시 불러오기에도 적합합니다.
+
+---
+
+3. **브라우저 다운로드 트리거**
     ```javascript
-    const t = document.getElementById("svg_status_text");
-    t.textContent = `FILE: ${lastSvgName} | ${lastSvgStatus}`;
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+
+    URL.revokeObjectURL(url);
     ```
-  - `#svg_status_text` 요소에 파일 이름과 처리 상태 출력  
+    Blob 객체와 임시 URL을 생성하여,
+    브라우저가 제공하는 파일 다운로드 방식에 따라
+    텍스트 파일을 저장합니다.
 
-> 요약: 사용자는 파일을 드래그 앤 드롭만 해도, 자동으로 SVG/TXT를 로딩하고 대시보드와 로봇팔 제어에 필요한 데이터로 변환할 수 있습니다.
+    동적으로 생성한 링크 요소를 사용해
+    사용자의 추가 조작 없이 다운로드를 실행합니다.
 
+    다운로드 요청 이후에는
+    생성된 링크와 임시 URL을 제거하여
+    메모리 자원이 불필요하게 유지되지 않도록 합니다.
 
-## 6. 플롯 데이터 저장: downloadPlotTxtDecSpace(filename)
+---
 
 ## 7. SVG 경로 재구성 함수: window.rebuildFromSvgText(svgText)
+
+`window.rebuildFromSvgText` 함수는 사용자가 SVG 파일을 드롭했을 때 호출되며,  
+SVG 내용을 로봇팔이 이해할 수 있는 경로 데이터로 변환하는 역할을 수행합니다.  
+>이 함수는 전역(window) 범위에 정의되어 있어, `setupSvgDragDrop` 등에서 바로 사용할 수 있습니다.
+
+주요 기능은 다음과 같습니다.
+
+### 주요 기능
+
+1. **plotto를 통한 SVG 파싱**
+    ```javascript
+    if (plotto && typeof plotto.buildFromSvgText === "function") {
+      plotto.buildFromSvgText(svgText);
+    } else {
+      console.error("plotto.buildFromSvgText가 없습니다.");
+      return;
+    }
+    ```
+    plotto 객체가 존재하고, `buildFromSvgText` 메서드를 제공하는지 확인합니다.
+
+    가능할 경우 SVG 문자열(svgText)을 `plotto.buildFromSvgText`에 전달하는데, 이때 다음 기능을 수행합니다.
+
+      - `<path>` 요소를 따라 움직일 좌표 및 관절 명령으로 변환
+
+    - 내부 배열(`plotto.plot`, `plotto.motionJson`)에 변환된 경로 저장
+
+    메서드가 없으면 콘솔 오류를 출력하고 함수를 종료합니다.
+
+    ---
+
+2. **변환 후 자동 재생**
+    ```javascript
+    if (typeof startJsonPlayback === "function") startJsonPlayback();
+    ```
+    SVG 파싱 후, 전역 함수 startJsonPlayback이 존재하면 호출합니다.
+
+    이 단계에서 변환된 경로 데이터를 이용하여 자동 드로잉 재생을 수행하고, 
+  이어서 UI 초기화나 시뮬레이션 시작 등 후속 처리가 수행됩니다.
+
+    구체적인 동작은 `startJsonPlayback` 구현에 따릅니다.
+
+    
+> SVG 드롭 처리의 핵심 기능으로, plotto 라이브러리의 함수를 이용해 SVG를 플로터가 이해할 수 있는 데이터로 변환하고, 필요한 후속 처리를 이어서 호출합니다.
+
 
 ## 8. 코드의 전반적인 작동 흐름
 
@@ -479,8 +711,10 @@ window.addEventListener("keydown", (e) => { ... })
 
 개발자는 이 구조를 바탕으로 필요한 부분을 수정하거나 기능을 추가할 수 있습니다.
 
-예를 들어, plotDecode나 plotEncode 함수의 개선, useSimpleFK 기능 구현, 속도 조절 슬라이더(angle_speed) 추가 등 확장 여지가 있습니다.
+함수의 개선, 부가 기능 구현, 위젯 추가 등 확장 여지가 있습니다.
 
 이 문서를 통해 각 부분의 동작 원리를 파악하여, 향후 개발과 디버깅에 활용하시기 바랍니다.
+
+향후 확장 계획에 대한 내용은 [Ideas](Ideas.md) 문서를 참고합니다.
 
 감사합니다.
