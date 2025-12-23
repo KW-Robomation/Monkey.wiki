@@ -27,10 +27,10 @@
 <details>
   <summary>📂 Code Structure</summary>
   <ul>
-    <li><a href="code/Code">📌 Overview</a></li>
-    <li><a href="code/Spine">🦴 Spine</a></li>
-    <li><a href="code/Dashboard">📊 Dashboard</a></li>
-    <li><a href="code/Sketch">✏️ Sketch</a></li>
+    <li><a href="Code">📌 Overview</a></li>
+    <li><a href="Spine">🦴 Spine</a></li>
+    <li><a href="Dashboard">📊 Dashboard</a></li>
+    <li><a href="Sketch">✏️ Sketch</a></li>
   </ul>
 </details>
 
