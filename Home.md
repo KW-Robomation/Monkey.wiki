@@ -12,3 +12,8 @@
 - [Dashboard UI Interaction](Dashboard_UI)
 - [Code](Code)
 - [Ideas](Ideas)
+
+## 🗺️ Documentation Map
+> 프로젝트의 전체 문서 구조를 시각화한 로드맵입니다. 아래 다이어그램을 참고하세요.
+
+<img width="766" height="1006" alt="Image" src="https://github.com/user-attachments/assets/b31e6a4f-2ec5-4178-8fd0-ce73ca66a9e9" />
