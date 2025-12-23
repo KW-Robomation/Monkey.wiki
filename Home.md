@@ -11,3 +11,4 @@
 - [Terminology](Terminology)
 - [Dashboard UI Interaction](Dashboard_UI)
 - [Code](Code)
+- [Ideas](Ideas)
