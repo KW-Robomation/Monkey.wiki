@@ -240,7 +240,7 @@ popup_box.style("user_select", "none");
 | `svg_draw_btn`      | SVG Draw      | 불러온 SVG 경로를 따라 자동 드로잉.<br> `drawMode = 1` 설정 후 `startJsonPlayback()` 호출.                            |
 | `draw_manual_btn`   | Draw Manual   | 수동 드로잉 모드 전환 <br>`drawMode = 0`으로 설정하고, 펜을 올린 상태로 초기화. 슬라이더/키보드로 직접 관절 제어 가능 |
 | `svg_draw_fast_btn` | SVG Draw Fast | 불러온 SVG 경로를 고속으로 재생<br> `drawMode = 2`, 펜 올림, `startJsonPlayback()` 호출                               |
-| `svg_draw_all_btn`  | SVG Draw All  | 전체 경로를 한 번에 시각화<br> `drawMode = 3`, 펜 올림, `startJsonPlayback()`와 `bakeAllToTrailLayer()` 호출          |
+| `svg_draw_all_btn`  | SVG Draw All  | 전체 경로를 한 번에 시각화<br> `drawMode = 3`, 펜 올림, `startJsonPlayback()` 호출          |
 | `download_txt_btn`  | Download TXT  | 현재 경로 데이터를 TXT 파일로 다운로드<br> `downloadPlotTxtDecSpace("motion_plot.txt")` 호출                          |
 
 > 각 버튼은 클릭 시 내부 상태를 갱신하고, 필요 시 UI나 로봇팔 동작과 연동됩니다.
@@ -350,12 +350,9 @@ window.addEventListener("keydown", (e) => { ... })
     매 프레임마다 슬라이더로부터 입력된 관절 각도를 읽어,
     엔코더 단위(step)로 변환하여 제어 입력으로 즉시 반영합니다.
 
-    DOM 요소 존재 여부를 확인함으로써,
-    UI가 없는 환경에서도 안정적으로 동작하도록 구성되어 있습니다.
-
 ---
 
-4. **관절 각도 보간 및 엔코더 값 갱신**
+1. **관절 각도 보간 및 엔코더 값 갱신**
 
     ```javascript
     let lerpSpeed = 0.05;
@@ -376,7 +373,7 @@ window.addEventListener("keydown", (e) => { ... })
 
 
 
-## 5. 파일 드래그 앤 드롭 처리: `setupSvgDragDrop(popup_box_selection)`
+## 5. setupSvgDragDrop() 함수 : 파일 드래그 앤 드롭 처리
 
 `setupSvgDragDrop()` 함수는 대시보드 상단의 SVG/TXT 드롭 영역에 **파일 드래그 앤 드롭 이벤트**를 연결합니다.  
 사용자가 파일을 드롭하면 자동으로 로딩 및 처리 과정을 수행하며, UI 상태 표시도 갱신됩니다.
