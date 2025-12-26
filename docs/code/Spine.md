@@ -74,6 +74,83 @@
 ---
 
 ## 2. 클래스 정의
+### 필드(변수)
+모든 변수는 getter / setter가 정의되어 있습니다.
+
+#### #baseX, #baseY
+로봇팔 기준 좌표입니다.
+joint1의 모터 부분이 위치하는 좌표를 나타냅니다.
+
+#### #link1, #link2
+로봇 팔의 두 관절 사이 길이를 나타냅니다. #link1은 상부 팔(joint1 ~ joint2)의 길이, #link2는 하부 팔(joint2 ~ pen)의 길이입니다. 이 값들은 initLinkGeometry()함수에서 계산됩니다.
+
+#### #upperRestAngle, #foreRestAngle
+로봇팔이 기준 자세시 이미지 각도를 라디안 값으로 변환한 값 입니다.
+upperRestAngle은 상부 팔의 이미지 각도 입니다, foreRestAngle은 하부 팔의 이미지 각도 입니다.
+이 두 각도는 순 / 역 기구학 계산에 보정값으로 사용됩니다.
+
+#### #JOINT2_OFFSET 
+두번째 관절의 오프셋 각도(offset)입니다. 이 값은 로봇의 각도 기준과 맞추기 위한 offset으로, 로봇팔이 ㄷ자 모양일 때, joint2가 0도이기를 보장하는 offset 입니다. 예를 들어, 로봇 joint2 엔코더가 0일때, 실제 로봇팔이 143도를 이루고 있다면 JOINT2_OFFSET = 143으로 설정하여 기구학 계산시 보정합니다.
+
+#### #minEncoderJoint1, #maxEncoderJoint1, #minEncoderJoint2, #maxEncoderJoint2
+로봇팔 관절의 각도 한계(제약)을 나타냅니다. 로봇팔의 물리적 제한이나 안전 범위를 설정한 값으로, 각 관절이 움직일 수 있는 최소/최대 각도를 의미합니다.
+
+#### #STEP_DEG
+엔코더 스텝당 각도를 나타냅니다. 즉, 관절을 한 스텝 움직였을 때 몇 도가 회전되는지 정의합니다.
+기본 정의 값 0.0109...는 11.25 % 16 % 64로 계산된 값입니다.
+
+#### #MAX_STEPS_PT
+한 명령에 허용되는 최대 스텝수 입니다. 모든 motionJson에서의 명령은 MAX_STEPS_PT를 넘을 수 없습니다.
+
+#### #MAX_DELTA_DEG
+두 점 사이 최대 허용 각도 변화량 입니다. #STEP_DEG * #MAX_STEPS_PT를 곱하여 계산되며, 기본적으로 0.07도 정도가 됩니다.
+
+#### #SVG_BOX_SIZE
+SVG 경로를 로봇 좌표에 매핑할 때의 정규화 박스 크기 입니다. 기본 250으로 매핑되어 있으며, 로봇팔이 (0,0) ~ (250,250) 박스 안에 있는 정보는 그릴 수 있어야 합니다. 즉, 로봇이 그릴 그림의 최대 크기를 정의한다고 볼 수 있습니다.
+
+#### #svgPathPoints
+svg경로로부터 추출한 점 좌표 리스트 입니다. 이 리스트에는 {x,y,pen}의 형태로 객체들이 순서대로 들어 있으며, 이 경로를 통해 motionJson 생성을 진행합니다.
+
+#### #motionJson
+로봇 팔이 경로를 따라 움직이기 위해 수행해야 할 세부 명령 목록 입니다.
+각 명령은{d1,d2,pen}의 형태로 저장되며, d1, d2는 다음 목적지로 가기 위해 움직여야 할 step 정수 값을 나타냅니다.
+또한 pen은 해당 지점에서의 pen의 상태(0 = 들어올림, 1 = 내려놓음)입니다. motionJson은 buildMotionJsonFromSvg()에서 생성됩니다.
+
+#### #plot
+motionJson으로 생성된 1바이트 배열로, d1,d2,pen의 값에 따라 1바이트로 압축하여 표현한 배열입니다. plot의 표현 방식에 대해선 [Plotto_Path]를 참고해주세요
+
+#### #jsonBuilt 
+boolean 값으로, 현 svg에 대해 motionJson이 생성된 적이 있는지에 대한 변수입니다. svg경로를 처리하여 motionJson를 만들면, true로 설정되며, configure()등으로 설정이 변경되면 false로 리셋됩니다. 이 변수는 동일한 경로에 대해 motionJson 중복 생성을 방지하는데에 사용됩니다.
+
+#### constructor()
+new Plotto()로 객체를 생성하면 호출되는 생성자입니다.
+`$("encoder.joint_1").d  = 0, $("encoder.joint_2").d  = 0`와 같은 엔코더 값 초기화, `$('pen').d = 0`로 초기값을 설정합니다. 필드에 있는 변수들을 한번에 변경 시엔 configure() 함수를 사용합니다.
+#### configure()
+필드에 있는 모든 변수를 한번에 효율적으로 설정하는 함수입니다.
+매개변수로 여러 옵션을 객체 형태로 받으며, 각 옵션은 다음과 같습니다.
+##### option
+| 항목 | 설명 | 기본값 / 비고 |
+|------|------|---------------|
+| `baseX`, `baseY` | 로봇 팔 베이스(Joint 1)의 기준 좌표를 설정합니다. | `(0, 0)` |
+| `link1Length` | 상부 암(link1)의 길이를 수동으로 지정합니다. | 미지정 시 `initLinkGeometry()`에서 이미지 기반 자동 계산 |
+| `link2Length` | 전완(link2)의 길이를 수동으로 지정합니다. | 미지정 시 `initLinkGeometry()`에서 이미지 기반 자동 계산 |
+| `upperRestAngle` | 상부 암의 기준 자세 각도를 설정합니다. (라디안) | 미지정 시 이미지 기반 자동 계산 |
+| `foreRestAngle` | 전완의 기준 자세 각도를 설정합니다. (라디안) | 미지정 시 이미지 기반 자동 계산 |
+| `JOINT2_OFFSET` | 팔꿈치(Joint 2) 관절의 기계적 오프셋 각도를 설정합니다. | `143°` |
+| `SVG_BOX_SIZE` | SVG 경로 정규화에 사용하는 기준 박스 크기입니다. | `250` |
+| `STEP_DEG` | 엔코더 1스텝당 회전 각도를 설정합니다. | 변경 시 `MAX_DELTA_DEG` 자동 재계산 |
+| `MAX_STEPS_PT` | 포인트 간 허용되는 최대 엔코더 스텝 수입니다. | 변경 시 `MAX_DELTA_DEG` 자동 재계산 |
+| `minJoint1` | Joint 1(상부 암)의 최소 각도 제한 | 사용자 설정 |
+| `maxJoint1` | Joint 1(상부 암)의 최대 각도 제한 | 사용자 설정 |
+| `minJoint2` | Joint 2(전완)의 최소 각도 제한 | 사용자 설정 |
+| `maxJoint2` | Joint 2(전완)의 최대 각도 제한 | 사용자 설정 |
+
+##### 내부 동작 순서
+기구학적 파라미터 설정 : 인자에 따라 #baseX, #baseY, #link1, #link2,upperRestAngle, foreRestAngle, JOINT2_OFFSET 값을 설정합니다. 전달되지 않은 값은 이전 설정이나 기본값을 유지합니다.
+SVG / 양자화 파라미터 설정 : SVG_BOX_SIZE, STEP_DEG, MAX_STEPS_PT 값을 갱신합니다. 이때 STEP_DEG나 MAX_STEPS_PT가 변경되면 내부적으로 #MAX_DELTA_DEG (최대 각도 변화량)도 새로운 값으로 업데이트됩니다.
+관절 제한 설정 : 만약 새로운 관절 각도 제한 값들이 주어지면 해당 값을 반영합니다.
+이전 경로 데이터 초기화 : 설정이 변경되었으므로, #jsonBuilt를 false로 하고, #motionJson과 #plot 배열을 빈 배열로 초기화합니다. 또한, initLinkGeometry()를 호출하여, 현재 이미지 정보 상 #link1, #link2, #upperRestAngle, #foreRestAngle을 계산하여 필드에 설정합니다.
+
 
 ### fkPenXY_deg(j1Deg, j2Deg)
 이 함수는 관절 각도(j1Deg, j2Deg)를 받아 펜 끝 좌표(x3,y3)를 계산해 줍니다.
@@ -141,6 +218,30 @@ const theta1_fk = Math.atan2(dy, dx) - Math.atan2(k2, k1);
 이후 만약 둘 다 사용 가능하다면, 인자로 받은 prevJ1Deg와 prevJ2Deg를 이용해 더 가까운 각도를 출력합니다.
 
 
+### buildFromSvgText(svgText, opts = {})
+buildFromSvgText는 svg 경로 문자열을 받아 일련의 처리를 거처 로봇팔의 경로 데이터(`#motionJson`, `#plot`)를 만듭니다.
+
+#### 매개변수
+| 매개변수 | 타입 | 설명 | 기본값 / 비고 |
+|---------|------|------|---------------|
+| `svgText` | `string` | SVG 파일의 전체 텍스트 내용입니다. 파싱되어 경로(path) 데이터로 변환됩니다. | 필수 |
+| `opts` | `object` | SVG → 로봇 경로 변환 과정에서 사용되는 옵션 객체입니다. | 선택 |
+
+##### opts 세부 옵션
+| 옵션명 | 타입 | 설명 | 기본값 / 비고 |
+|-------|------|------|---------------|
+| `k` | `number` | 정규화된 SVG 박스를 로봇 좌표계로 매핑할 때 적용되는 스케일 계수입니다. | `1.0` |
+| `flipY` | `boolean` | SVG 좌표계의 Y축을 상하 반전할지 여부를 설정합니다. | `false` |
+| `maxDeltaDeg` | `number` | 포인트 간 허용되는 최대 관절 각도 변화량(도 단위)입니다. | `this.MAX_DELTA_DEG` |
+
+#### 실행 동작
+svg 경로를 통해 초기 점 배열 추출 : 매개변수 svgText를 extractPathPointsFromSvg()를 통해 점 배열을 추출하여, rawPts 배열에 저장합니다. 반환된 rawPts는 {x,y,pen} 객체들의 배열로, svg 경로를 따라 샘플링 된 점을 담고 있습니다.
+좌표 정규화 : rawPts 배열은 원본 SVG 좌표계를 따르는 점 배열인데, 이를 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE) 범위에 매핑합니다. 이때, SVG_BOX_SIZE x SVG_BOX_SIZE 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다. 이렇게 정규화한 좌표를 ptsBox에 저장합니다.
+로봇 좌표계로 매핑 : ptsBox는 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE)로 정규회 되어 있는데,mapBoxToRobotTargets() 함수를 통해 시작을 0,0이 아닌 baseX, baseY부터 시작하도록 평행이동합니다. 이 좌표를 fitted 배열에 저장합니다.
+각도 변화 기반 리샘플링 : 로봇팔의 좌표 -> 좌표의 운동 각동 변화가 #MAX_DELTA_DEG보다 낮게 리샘플링 하는 작업입니다. 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
+상태 저장 : fitted 배열을 plotto.svgPathPoints에 저장하고, this.jsonBuilt = false로 설정하여, 아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다. 
+motionJson 생성 : 마지막으로 buildMotionJsonFromSvg() 메서드를 호출하여, svgPathPoints를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 	motionJson이 완성되면, 내부에서 plotEncode()를 사용해 이 명령들을 이진 포맷으로 압축하여 this.plot 속성에 저장합니다.
+
 
 ### buildMotionJsonFromSvg()
 buildMotionJsonFromSvg함수는 svgPathPoint를 입력으로 받아, 로봇 팔 각 관절에 대한 세부 움직임 명령 리스트 motionJson을 생성합니다. 결과적으로 로봇팔이 처음 위치에서 시작하여 경로의 모든 점을 방문하고, 펜을 올리거나 내리는 동작까지 포함한 명령이 만들어집니다.
@@ -172,11 +273,30 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
 루프가 끝난 후, prevPen !==0(펜이 내려진 상태)라면 펜을 올리는 명령을 추가합니다.`this.motionJson.push({ d1: 0, d2: 0, pen: 0 })`
 이후  `this.plot = plotEncode(this.motionJson);`를 통해 motionJson을 plot에 저장합니다(1 byte 형태)
 
+### initLinkGeometry()
+로봇 팔 이미지에 정의된 기준 좌표를 이용해 상부 팔(link1)과 하부 팔(link2)의
+길이와 기준 자세 각도(rest angle)를 계산하는 초기화 함수입니다.
+이렇게 계산된 값들은 이후 정·역기구학 계산 시 이미지 기준과 실제 관절 각도 간의 보정값으로 사용됩니다.
+
+#### 실행 동작
+상부 팔 길이 구하기 : UPPER_JOINT_BASE와 UPPER_JOINT_ELBOW 좌표 간의 거리를 계산하여 link1 길이로 설정합니다. 이 때, scale을 적용합니다.
+상부 팔 이미지 각도 구하기 : 두 점을 연결하는 선의 방향을 atan2로 계산하여 upperRestAngle로 저장합니다.
+
+하부 팔 길이 구하기 : FORE_JOINT_ELBOW와 FORE_PEN 좌표 간의 거리를 계산하여 link2 길이로 설정합니다.이 때, scale을 적용합니다.
+하부 팔 이미지 각도 구하기 : 두 점을 연결하는 선의 방향을 atan2로 계산하여 foreRestAngle로 저장합니다.
 
 ## 3. 객체 정의
 
 ## 4. 주요 함수
-### function extractPathPointsFromSvg(svgText, opts = {})
+### normalizeAngle(angle)
+주어진 각도를 –180° ~ 180° 범위로 정규화하는 유틸리티 함수입니다.
+
+#### 실행 동작
+입력된 각도가 180°를 초과하면 360°를 반복적으로 빼서 범위 안으로 맞춥니다.
+입력된 각도가 -180°보다 작으면 360°를 반복적으로 더해 범위 안으로 맞춥니다.
+결과적으로 모든 각도를 동일한 기준 범위로 변환하여 각도 비교나 보간 시 발생할 수 있는 불연속 문제를 방지합니다.
+
+### extractPathPointsFromSvg(svgText, opts = {})
 extractPathPointsFromSvg(svgText, opts={}) 함수는 SVG 이미지 소스 (svgText)를 입력으로 받아, 그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고 이를 좌표 리스트로 반환하는 기능을 합니다. 
 
 #### 매개 변수
@@ -387,11 +507,54 @@ bridge 구간은 펜을 든 이동이므로, pen은 0으로 기록합니다.
 ```
 이 결과를 통해, 좌표 -> 로봇의 step 증분값 으로 바꾸는 처리를 거처, 로봇이 이용 가능한 명령으로 변경하게 됩니다.
 
+### normalizeToBox(points)
+normalizeToBox 함수는 points의 모든 점을 0 ~ SVG_BOX_SIZE 범위에 매핑합니다. 즉 그림을 SVG_BOX_SIZE x SVG_BOX_SIZE 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다.
+
+#### 실행 동작
+최대 최소 값 찾기 : points의 점을 모두 순회하며 minX, maxX, minY, maxY를 구합니다.
+원본 경로의 폭과 높이 계산 : `w = maxX - minX , h = maxY - minY`와 같은 식으로 원본 points의 폭과 높이를 계산합니다.
+정규화 스케일 계산 : 경로가 SVG_BOX_SIZE에 들어오도록 더 큰 길이를 기준으로 스케일 계수 s를 계산합니다.
+`s = SVG_BOX_SIZE / max(w, h)`
+중앙 정렬을 위한 오프셋 계산 : 스케일 적용 후, 남는 여백을 양쪽에 동일하게 분배하기 위해 경로가 박스의 중앙에 위치하게 하는 오프셋을 계산합니다.
+```javascript
+  const offX = (plotto.SVG_BOX_SIZE - newW) / 2;
+  const offY = (plotto.SVG_BOX_SIZE - newH) / 2;
+```
+좌표 변환 : 모든 점에 대해 다음과 같은 변환을 적용합니다.
+**원점 이동**: (p.x - minX, p.y - minY), **스케일 적용** : 곱하기 s, **오프셋 적용** : + offX / offY
+이때, pen 상태는 유지합니다.
+좌표 변환 이후, 출력좌표는 항상 0 ~ SVG_BOX_SIZE 범위 내에 위치합니다.
+
+
+### mapBoxToRobotTargets(points, k = 1.0, flipY = false)
+정규화 된 points 기준(normalizeToBox를 거친 points 배열 기준) 로봇 작업 좌표계로 변환하는 함수입니다.
+SVG 경로를 로봇 펜이 따라갈 절대 위치 좌표로 매핑합니다.
+
+#### 실행 동작
+로봇 기준점 계산 : `const home = plotto.fkPenXY_deg(0, 0);`으로 joint1, joint2가 각각 0도일 때, 펜 끝 위치를 home으로 사용합니다. 이후 모든 SVG 좌표는 이 기준점에 상대적으로 배치됩니다.
+
+SVG 좌표 추출 및 반전 처리 : `filpY === true`일 경우 로봇 좌표계 차이를 보정하기 위해 y축을 반전하며, `u = p.x, v = p.y`로 좌표를 추출합니다.
+
+로봇 좌표계로 변환 : 정규화된 박스 좌표에 스케일 변수 k(평소에는 1)를 적용한 뒤, 기준점 home을 더하여 실제 로봇 좌표계로 변환합니다. 이때, pen의 상태는 유지합니다.
+```javascript
+x = home.x + u * k
+y = home.y + v * k
+```
+이후 변환된 배열을 반환합니다.
+
+
 ### resamplePathByAngle(points, maxDeltaDeg = plotto.MAX_DELTA_DEG)
 
 resamplePathByAngle 함수는 연속된 두 점 사이의 관절 각도 변화가 maxDeltaDeg를 넘지 않도록 중간 점을 삽입하는 함수입니다.
 
 #### 실행 동작
-초기화 및 첫 점 추가 : 결과 리스트 result를 생성하고, 첫 점은 그대로 추가합니다. 또한, 첫 점의 역기구학 해도 미리 보관합니다. 이후 각 인접한 점 쌍(prevPoint, currPoint)에 대해 두 점의 역기구학 결과 각도를 구한 뒤, 각각 변화량을 확인합니다.
-두 관절의 각도 변화가 maxDeltaDeg 이하라면 그대로 두고, 아니라면 절반으로 
+초기화 및 첫 점 추가 : 결과 리스트 `result`를 생성하고, 첫 점은 그대로 추가합니다. 또한, 첫 점의 역기구학 해도 미리 보관합니다. 이후 각 인접한 점 쌍`(prevPoint, currPoint)`에 대해 두 점의 역기구학 결과 각도를 구한 뒤, 각각 변화량을 확인합니다.
+중간 점 삽입 : 두 관절의 각도 변화가 `maxDeltaDeg` 이하라면 그대로 두고, 아니라면 중간값`mid`을 삽입합니다.
+중간 점의 pen 상태는 현재 세그먼트의 끝 점과 동일하게 설정합니다.
+
+`mid`에 대해 IK를 계산하고, `prevPoint -> mid`와 `mid -> currPoint`에 대해 두 구간에 재귀적으로 같은 과정을 적용합니다.
+재귀를 통해 분할이 완료되면 `PrevPoint`에서 `currPoint`에 이르는 작은 세그먼트 점이 생성됩니다.
+
+이 각 세그먼트의 점을 `result`에 추가합니다.
+최종적으로 result를 반환합니다.
 
