@@ -558,3 +558,207 @@ resamplePathByAngle 함수는 연속된 두 점 사이의 관절 각도 변화�
 이 각 세그먼트의 점을 `result`에 추가합니다.
 최종적으로 result를 반환합니다.
 
+---
+
+### 2.5. 움직임 명령 압축 및 인코딩: plotEncode / plotDecode
+
+### 작동 흐름
+
+1. **encodeNibble(d) / decodeNibble(n)**
+
+    - 생성된 `motionJson`을 하드웨어로 전송하기 위해 
+    이진 데이터로 압축합니다. 
+
+    - Plotto 코드에서는 두 관절의 변화량, 즉 Δ 명령들과 펜 업/다운 명령을 효율적으로 표현하기 위해 커스텀 인코딩을 사용합니다. 
+    - 이때 특수 바이트 값을 통해 타 명령들과 구분하면서도, 단 1byte 만으로 표현할 수 있습니다. (자세한 내용은 [Plotto Path](Plotto_Path) 문서를 참고하세요.)
+
+    <details>
+    <summary><b>참고 : 매핑 테이블</b></summary>
+      
+      | $\mathbf{d}$ 값 (10진수) | 4비트 이진수 (Nibble) | $\mathbf{d}$ 값 (10진수) | 4비트 이진수 (Nibble) |
+      | :----------------------: | :-------------------: | :----------------------: | :-------------------: |
+      |      $\mathbf{-7}$       |       $0b1001$        |       $\mathbf{0}$       |       $0b0000$        |
+      |      $\mathbf{-6}$       |       $0b1010$        |       $\mathbf{1}$       |       $0b0001$        |
+      |      $\mathbf{-5}$       |       $0b1011$        |       $\mathbf{2}$       |       $0b0010$        |
+      |      $\mathbf{-4}$       |       $0b1100$        |       $\mathbf{3}$       |       $0b0011$        |
+      |      $\mathbf{-3}$       |       $0b1101$        |       $\mathbf{4}$       |       $0b0100$        |
+      |      $\mathbf{-2}$       |       $0b1110$        |       $\mathbf{5}$       |       $0b0101$        |
+      |      $\mathbf{-1}$       |       $0b1111$        |       $\mathbf{6}$       |       $0b0110$        |
+      |                          |                       |       $\mathbf{7}$       |       $0b0111$        |
+
+    - Plotto_Path의 변환규칙에 의해, `0b1000`에 대한 엔트리가 없다는 점을 주의해야 합니다. `encodeNibble`에서 아예 생성하지 않으므로 `decodeNibble`에서도 기대하지 않습니다.
+    </details>
+
+    - **encodeNibble(d)** : -7 ~ 7 범위의 정수를 4비트 값(0x0~0xF)에 매핑합니다. 
+    - **decodeNibble(n)** : 4비트 값을 다시 -7~7 정수로 복원하는 매핑입니다.
+
+2. **encodeDeltaByte(d1,d2) / decodeDeltaByte(byte)**
+
+    - **encodeDeltaByte(d1,d2)**
+      - 내부적으로 `encodeNibble`을 이용하여 상위 4비트는 d1을, 하위 4비트는 d2를 표현합니다.
+      - 두 관절의 Δ스텝(d1, d2, 각각 -7~7 범위)을 받아 하나의 바이트 값으로 합칩니다.
+      - 예: d1=3, d2=-1이라면 <br>`encodeNibble(3)=0b0011`, `encodeNibble(-1)=0b1111`이므로<br> 최종 값은 `0b00111111 (0x3F)`이 됩니다.
+
+    - **decodeDeltaByte(byte)**
+      - 4비트 값을 다시 -7~7 정수로 복원하는 매핑입니다.
+      - 바이트를 받아 상위/하위 4비트를 각각 추출하고,   `decodeNibble`을 통해 <br>정수 값으로 풀어낸 후 `{ d1: ..., d2: ... }` 객체를 반환합니다.
+
+    > 이 두 함수는 **관절 및 펜 명령**을 압축/해제하는 기본 구성 요소입니다.
+
+3. **plotEncode(motionJson)**
+
+    - `motionJson` 배열을 입력으로 받아, 각 명령을 순차적으로 처리하면서 특수하게 인코딩된 바이트 배열을 생성합니다. 
+
+      <details>
+      <summary><b>코드 보기</b></summary>
+
+      ```javascript
+      function plotEncode(motionJson) {
+        const out = [];
+        let prevPen = 0;
+        for (let i = 0; i < motionJson.length; i++) {
+            const cmd = motionJson[i];
+            const pen = cmd.pen ? 1 : 0;
+            if (pen !== prevPen) {
+                out.push(pen === 1 ? 0x80 : 0x08);
+                prevPen = pen;
+            }
+            out.push(encodeDeltaByte(cmd.d1, cmd.d2));
+        }
+        return out;
+      }
+      ```
+    </details><br>  
+  
+      **동작방식**
+
+
+    1. 결과를 저장할 빈 배열 `out`을 생성하고,
+      이전 펜 상태를 나타내는 `prevPen`을 `0`(pen up)으로 초기화합니다.
+
+    2. `motionJson` 배열의 각 명령 `cmd`를 순차적으로 순회합니다.
+
+    3. 현재 명령의 펜 상태를 숫자 값으로 정규화합니다.
+        - `pen = cmd.pen ? 1 : 0`
+
+    4. 현재 펜 상태(`pen`)와 이전 펜 상태(`prevPen`)를 비교하여
+      펜 상태 변화가 있는지 확인합니다.
+
+        4-1. 펜 상태가 변경되었다면, 상태에 따라 다음 명령 바이트를 추가합니다.
+        - pen up → pen down : `0x80`
+        - pen down → pen up : `0x08`
+
+    5. 펜 상태 변경 명령을 기록한 후,
+      `prevPen`을 현재 펜 상태로 갱신합니다.
+
+    6. 두 관절의 Δ 이동량 `(d1, d2)`를
+      `encodeDeltaByte(d1, d2)`를 통해 하나의 바이트로 인코딩하고
+      결과를 `out` 배열에 추가합니다.
+
+    7. 이 Δ 이동 바이트는 실제 이동이 없는 경우에도 항상 추가되며,
+      `(d1, d2) = (0, 0)`일 경우 `0x00`이 기록됩니다.
+
+    8. 모든 명령을 처리하면,
+      `out` 배열에는 펜 상태 변화와 관절 이동이 순서대로 기록된
+      바이트 시퀀스가 완성됩니다.
+
+    9. 완성된 바이트 배열 `out`을 반환합니다.
+
+
+
+4. **plotDecode(byteArray)**
+
+    - `plotDecode`는 `plotEncode`의 역으로, 바이트 배열을 받아 다시 `{d1,d2,pen}` 명령 객체 리스트로 복원합니다.
+    - 주로 디버깅이나 검증 용도로 쓰일 수 있습니다.
+
+
+    <details>
+    <summary><b>코드 보기</b></summary>
+
+      ```javascript
+      function plotDecode(byteArray) {
+      if (!Array.isArray(byteArray)) {
+          throw new Error("plotDecode: byteArray must be an array");
+      }
+
+      const out = [];
+      let pen = 0; 
+
+      for (let i = 0; i < byteArray.length; i++) {
+          const b = byteArray[i];
+
+          if (b === 0x80) {
+              pen = 1;
+          } else if (b === 0x08) {
+              pen = 0;
+          } else {
+              const { d1, d2 } = decodeDeltaByte(b);
+              out.push({ d1, d2, pen });
+          }
+      }
+
+      return out;
+      }
+      ```
+    </details><br>  
+  
+
+
+      **동작방식**
+
+
+    1. **입력 검증**
+        - `byteArray`가 배열인지 확인합니다. 그렇지 않으면 오류를 발생시킵니다.
+
+    2. **초기화**
+        - `out`: 결과 객체 배열
+        - `pen`: 펜 상태 초기화 (0: 펜 업, 1: 펜 다운)
+
+    3. **배열 순회**  
+        -  `byteArray`의 각 바이트를 순차적으로 처리합니다.
+
+    4. **펜 상태 처리**  
+        - `0x80`: 펜 다운 (pen = 1)
+        - `0x08`: 펜 업 (pen = 0)
+
+    5. **Δ 이동 명령 처리**
+        -  `0x80` 또는 `0x08` 외의 바이트는 Δ 이동 명령입니다.  
+        -  `decodeDeltaByte`를 사용해 `(d1, d2)` 값을 복원하고, 현재 `pen` 상태와 함께 <>`{d1, d2, pen}` 객체를 `out` 배열에 추가합니다.
+
+    6. **펜 상태만 변경될 경우**  
+        - `0x00`은 `d1 = 0`, `d2 = 0`, 현재 펜 상태로 복원됩니다.  
+        - 이 경우 제자리 이동 명령으로 해석됩니다.
+
+    7. **결과 반환**  
+        -  최종적으로 `{d1, d2, pen}` 객체들의 배열을 반환합니다.
+
+
+
+## 결론
+Plotto 코드는 2-DOF 펜 로봇 팔을 위한 경로 생성 및 제어 명령 생성기입니다. 
+
+사용자는 SVG 형태로 그리려는 형상을 입력하고, 코드는 이를 로봇 팔의 작업 영역에 맞게 스케일링 및 변환하여 연속된 펜 움직임 좌표 목록을 만듭니다. 
+
+이후 로봇 팔이 원활하게 움직일 수 있도록 해당 경로를 세분화하고, 각 구간에 대한 관절의 세부 스텝 명령을 생성합니다. 마지막으로 이 명령들을 효율적인 바이트 코드로 인코딩하여, 실제 제어 하드웨어로 쉽게 전달될 수 있도록 합니다.
+
+각 구성 요소는 다음과 같은 역할을 담당합니다:
+
+•	기구학 계산 (FK & IK): 로봇 팔의 좌표 ↔ 관절 각도 변환을 담당하여 경로 점을 관절 명령으로 변환합니다.
+
+•	SVG 경로 처리: 복잡한 SVG 도형도 일련의 직선 점들로 분해하여 따라갈 수 있게 합니다.
+
+•	경로 최적화 (resample): 관절의 물리적 제약을 고려해 경로를 부드럽고 안전하게 다듬습니다.
+
+•	모션 JSON 생성: 시작부터 끝까지 펜의 움직임과 그림 그리기 동작을 모두 포함한 스텝 명령 리스트를 만듭니다.
+
+•	명령 인코딩: 이 스텝 명령 리스트를 최소한의 데이터로 표현해 전송할 수 있게 합니다.
+
+해당 코드를 인수인계받는 개발자는 위 내용을 바탕으로, 
+- 로봇 팔의 물리적 파라미터를 조정하거나 다른 로봇에 적용할 경우 configure() 부분과 kinematics 부분을 조정할 수 있고, 
+- SVG 입력에 따라 로봇 움직임을 생성하는 로직을 이해하여 필요한 경우 세분화 단계(MAX_DELTA_DEG 등)나 샘플링 밀도(samplesPerPath 등)를 튜닝할 수 있습니다. 
+- 또한 motionJson과 plot 결과를 이용해 실제 하드웨어 제어 코드와 연동하거나, 시뮬레이션에서 움직임을 검증할 수 있습니다.
+
+
+**파이프라인**
+
+![Image](https://github.com/user-attachments/assets/9f13e787-d523-4bd3-91fc-b0ceb89c5a49)
