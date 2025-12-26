@@ -324,7 +324,9 @@ function initLinkGeometry() {
 
 `initLinkGeometry()` 함수는 로봇 팔 링크의 기하 정보(길이와 기준 각도)를 계산하여 전역 변수에 설정합니다.
 
-이 함수에서 계산된 `upperRestAngle`, `foreRestAngle`은 링크 회전 시 오프셋으로 활용되며, 게산된 `link1Length`, `link2Length`는 길이 계산시 활용됩니다.
+이 함수에서 계산된 `upperRestAngle`, `foreRestAngle`은 링크 회전 시 오프셋으로 활용되며,
+
+`link1Length`, `link2Length`는 길이 계산시 활용됩니다.
 
 ### 2.3. initBasePosition()
 
@@ -347,7 +349,9 @@ function initBasePosition() {
 
 `initBasePosition()` 함수는 로봇 베이스 관절(joint1)의 화면 위치 (baseX, baseY)를 설정합니다.
 
-계산되는 baseX, baseY는 `plotto.configure()`를 통해 `plotto.baseX`, `plotto.baseY`로 복사되며, 정 기구학 계산과 이미지 위치 결정에 사용됩니다.
+계산되는 baseX, baseY는 `plotto.configure()`를 통해 `plotto.baseX`, `plotto.baseY`로 복사되며,
+
+정 기구학 연산과 이미지 위치 결정에 사용됩니다.
 
 > 이 위치는 로봇 팔 전체의 기준점이 됩니다.
 
@@ -378,9 +382,11 @@ function startJsonPlayback(jsonData) {
 }
 ```
 
-`startJsonPlayback(jsonData)` 함수는 새로운 그림 그리기나 모션 재시작시 호출되며, 로봇팔 자동 실행을 하기 전 관련 변수를 초기화하는 역할을 합니다.
+`startJsonPlayback(jsonData)` 함수는 새로운 그림 그리기나 모션 재시작시 호출되며,
 
-인수로 새로운 motion JSON 데이터를 받을 수도 있고, 없으면 기존 plotto.motionJson을 사용합니다.
+로봇팔 자동 실행을 하기 전 관련 변수를 초기화하는 역할을 합니다.
+
+> 인수로 새로운 motion JSON 데이터를 받을 수도 있고, 없으면 기존 `plotto.motionJson`을 사용합니다.
 
 **실행 동작**
 
@@ -451,14 +457,16 @@ function playJsonStep() {
 </details><br>
 
 `playJsonStep()` 함수는 자동 모드에서 한 스탭의 각도, 펜 상태를 갱신하는 역할을 합니다.
-이 함수는 'drawMode 1'일 경우, 매 프레임마다 호출됩니다.
+
+> 이 함수는 'drawMode 1'일 경우, 매 프레임마다 호출됩니다.
 
 **실행 동작**
 
 ```
 1. jsonIndex가 motionJson 길이를 넘지 않았는지 체크합니다.
 2. 이후 현재 index에 해당되는 명령 객체 cmd를 가져옵니다.
-3. 스텝 증분을 각도로 변환하여 현재 각도와 펜 상태 를 갱신 후, 엔코더 값($("encoder.joint_1").d, $("encoder.joint_2").d)을 업데이트합니다.
+3. 스텝 증분을 각도로 변환하여 현재 각도와 펜 상태를 갱신 후,
+   엔코더 값($("encoder.joint_1").d, $("encoder.joint_2").d)을 업데이트합니다.
 ```
 
 ### 2.6. playJsonStepAndBake()
@@ -528,6 +536,7 @@ function playJsonStepAndBake() {
 <br>
 
 `playJsonStepAndBake()` 함수는 `playJsonStep()`과 유사하게 한 스텝의 명령을 처리하면서,
+
 동시에 그 스텝에 해당하는 펜 궤적을 바로 trailLayer에 그려주는 기능을 추가한 것입니다.
 
 > 이 함수는 `drawMode 2`에서 사용되며, 한 프레임당 여러 번 실행되므로
@@ -537,9 +546,9 @@ function playJsonStepAndBake() {
 
 1. **스텝 각도 적용하기**
 
-   - jsonIndex 경계 검사, cmd 가져오기, 각도 증분 계산 및 적용, 클램핑, 펜 상태/엔코더 업데이트 등을 진행하며, 이는 `playJsonStep()`와 동일합니다.
+   - jsonIndex 경계 검사, cmd 가져오기, 각도 증분 계산 및 적용, 클램핑, 펜 상태/엔코더 업데이트 등을 진행하며, <br>이는 `playJsonStep()`와 동일합니다.
 
-   - 이후 `const pos = plotto.fkPenXY_deg(currentAngleJoint1, currentAngleJoint2)` 에서 현재 (한 스텝 진행 후의) 펜 끝 좌표를 정밀 계산합니다.
+   - 이후 `const pos = plotto.fkPenXY_deg(currentAngleJoint1, currentAngleJoint2)` 에서 현재의 펜 끝 좌표를 정밀 계산합니다.
 
    - 계산한 pos를 바탕으로 `const penScreenX = pos.x _ scale; const penScreenY = pos.y _ scale;` 스케일을 곱하여 화면 픽셀 좌표계의 펜 위치를 구합니다.
 
@@ -547,12 +556,12 @@ function playJsonStepAndBake() {
 
    - 펜 위치를 구한 뒤, penState에 따라서 그릴지 말지를 결정하고, prevPenScreenX/Y, prevPenState를 갱신합니다.
 
-   - 마지막으로 `return true;`를 반환하는데, 이 함수의 호출부에서는 반환값을 체크하여 false면 루프를 멈추고, true면 계속 반복합니다. 즉, 더 그릴 명령이 남아있는 한 true를 반환하고, index가 끝까지 가면 처음 부분에서 return false 되어 루프가 종료됩니다.
+   - 마지막으로 `return true;`를 반환하는데, 이 함수의 호출부에서는 반환값을 체크하여 false면 루프를 멈추고, true면 계속 반복합니다. <br>즉, 더 그릴 명령이 남아있는 한 true를 반환하고, index가 끝까지 순회하면 처음 부분에서 `return false` 되어 루프가 종료됩니다.
 
    - `playJsonStepAndBake()`는 '한 스텝의 시뮬레이션 + 해당 선분 즉시 그리기
      를 수행합니다.
 
-   - 이 때, 로봇팔 이미지의 렌더링은 `drawMode 1`과 같이 프레임 당 한번 진행되고, <br> 그리기 궤적만 빠르게 진행되어 사용자가 그리기가 빠르게 진행되는 것처럼 느끼게 됩니다.
+   - 이 때, 로봇팔 이미지의 렌더링은 `drawMode 1`과 같이 프레임당 한번 진행되고, <br> 그리기 궤적만 빠르게 진행되어 사용자가 그리기가 빠르게 진행되는 것처럼 느끼게 됩니다.
 
 ### 2.7. bakeAllToTrailLayer()
 
@@ -692,7 +701,8 @@ function setupSimulator(p) {
 
 1.  **캔버스 크기 설정**
 
-    canvasWidth, canvasHeight를 통해 캔버스 크기를 결정합니다. 또한 p.frameRate(100)을 통해 p5의 프레임레이트를 100으로 설정합니다.
+    canvasWidth, canvasHeight를 통해 캔버스 크기를 결정합니다.
+    <br>또한 `p.frameRate(100)`을 통해 p5의 프레임레이트를 100으로 설정합니다.
 
 2.  **이미지 리소스**
 
@@ -700,23 +710,26 @@ function setupSimulator(p) {
 
 3.  **초기 값 설정**
 
-    `initLinkGeometry()`, `initBasePosition()` 함수 호출을 통해 baseX,baseY와 링크 길이와 각도(`link1Length, link2Length, upperRestAngle, foreRestAngle`)를 계산합니다.<br> 이후 계산한 값을 plotto.configure({ ... })을 통해 plotto 객체에 전달합니다.
+    `initLinkGeometry()`, `initBasePosition()` 함수 호출을 통해 baseX,baseY와 링크 길이와 각도(`link1Length, link2Length, upperRestAngle, foreRestAngle`)를 계산합니다.<br> 이후 계산한 값을 `plotto.configure({ ... })`을 통해 plotto 객체에 전달합니다.
 
 4.  **펜 궤적 레이어 설정**
 
-    `trailLayer = p.createGraphics(canvasWidth, canvasHeight)`를 통해 p5의 레이어를 생성합니다. 이후 trailLayer.clear()를 통해 방금 생성한 그래픽에 투명 배경을 지정합니다.
+    - `trailLayer = p.createGraphics(canvasWidth, canvasHeight)`를 통해 p5의 레이어를 생성합니다.
 
-    > 이후 선을 그릴 때 배경이 투명하므로, 메인 화면에 겹쳐 그려도 선 외의 다른 것은 보이지 않습니다.
+    - 이후 trailLayer.clear()를 통해 방금 생성한 그래픽에 투명 배경을 지정합니다.
+
+    - 선을 그릴 때 배경이 투명하므로, 메인 화면에 겹쳐 그려도 선 외의 다른 것은 보이지 않습니다.
 
 5.  **팝업 크기 조정 및 캔버스 생성**
 
-        `w2custompopup.resize(canvasWidth + 16, canvasHeight + 96)`를 통해 팝업창의 크기를 캔버스 크기에 맞게 재조정하며,
+    `w2custompopup.resize(canvasWidth + 16, canvasHeight + 96)`를 통해 팝업창의 크기를 캔버스 크기에 맞게 재조정하며,
 
-        `p.createCanvas(canvasWidth, canvasHeight)`를 통해 실제 p5 캔버스를 생성합니다.
+    `p.createCanvas(canvasWidth, canvasHeight)`를 통해 실제 p5 캔버스를 생성합니다.
 
-    16, 96은 여유 offset 예시
+    > cf. 16, 96은 여유 offset의 예시 값입니다.
 
-`setupSimulator()`는 시뮬레이터가 동작하기 위한 모든 초기 준비 작업을 수행합니다. 화면 구성, 리소스 로드, 기하계산, 전역상태 세팅, UI 동기화 등을 마치고, 마지막에 캔버스를 생성했으므로, 이후 p5가 자동으로 `drawSimulator` 함수를 매 프레임 호출하게 됩니다.
+`setupSimulator()`는 시뮬레이터가 동작하기 위한 모든 초기 준비 작업을 수행합니다. <br>
+화면 구성, 리소스 로드, 기하 계산, 전역상태 세팅, UI 동기화 등을 마친 후 마지막에 캔버스를 생성했으므로, <br>이후 p5가 자동으로 `drawSimulator` 함수를 매 프레임 호출하게 됩니다.
 
 ### 2.9. drawSimulator(p)
 
@@ -882,120 +895,133 @@ function drawSimulator(p) {
 
 **실행 동작**
 
-1. **디버그 프레임 증가**
+1.  **디버그 프레임 증가**
 
-   프레임마다 debugFrame 변수를 1 씩 증가시킵니다.
+    프레임마다 debugFrame 변수를 1 씩 증가시킵니다.
 
-2. **모드에 따른 상태 설정**
+2.  **모드에 따른 상태 설정**
 
-   drawMode에 따라 모드를 설정합니다.
+    drawMode에 따라 모드를 설정합니다.
 
-   2.1. **수동 모드 (drawMode가 1일 경우)**
+    2.1. **수동 모드 (drawMode가 1일 경우)**
 
-   ```javascript
-   const step1 = $("encoder.joint_1").d;
-   const step2 = $("encoder.joint_2").d;
-   currentAngleJoint1 = normalizeAngle(stepToDeg(step1));
-   currentAngleJoint2 = normalizeAngle(stepToDeg(step2));
-   ```
+    ```javascript
+    const step1 = $("encoder.joint_1").d;
+    const step2 = $("encoder.joint_2").d;
+    currentAngleJoint1 = normalizeAngle(stepToDeg(step1));
+    currentAngleJoint2 = normalizeAngle(stepToDeg(step2));
+    ```
 
-   `$("encoder.joint_1").d`, `$("encoder.joint_2").d` 엔코더 값을 `currentAngleJoint1`, `currentAngleJoint2`에 대입합니다.
+    `$("encoder.joint_1").d`, `$("encoder.joint_2").d` 엔코더 값을 `currentAngleJoint1`, `currentAngleJoint2`에 대입합니다.
 
-   이로써 사용자 입력이 로봇팔 각도에 바로 반영됩니다.
+    이로써 사용자 입력이 로봇팔 각도에 바로 반영됩니다.
 
-   2.2. **자동 모드 (drawMode가 1이 아닐 경우)**
+    2.2. **자동 모드 (drawMode가 1이 아닐 경우)**
 
-   ```javascript
-   isPlaying = true;
-   ```
+    ```javascript
+    isPlaying = true;
+    ```
 
-   isPlaying 변수를 true로 변경하여 자동모드 변수를 변경합니다.
+    isPlaying 변수를 true로 변경하여 자동모드 변수를 변경합니다.
 
-3. **화면 초기화**
+3.  **화면 초기화**
 
-   p.background(245)로 캔버스 전체를 밝은 회색 배경으로 체웁니다(이 때, 이전 프레임에 그린 로봇, 텍스트가 지워집니다.)
+    p.background(245)로 캔버스 전체를 밝은 회색 배경으로 채웁니다.
 
-   ```javascript
-   if (trailLayer) {
-     p.image(trailLayer, 0, 0);
-   } // 이전 궤적 그리기
-   ```
+    이때, 이전 프레임에 그린 로봇, 텍스트가 지워집니다.
 
-   trailLayer가 존재하면, 그것을 현재 프레임에 그립니다.(trailLayer에는 그동안 펜으로 그린 궤적이 저장되어 있으므로, 이전에 그린 빨간 선 경로가 캔버스에 유지됩니다.)
+    ```javascript
+    if (trailLayer) {
+      p.image(trailLayer, 0, 0);
+    } // 이전 궤적 그리기
+    ```
 
-4. **스케일 적용**
+    trailLayer가 존재하면, 그것을 현재 프레임에 그립니다.
 
-   ```javascript
-   p.scale(scale);
-   ```
+    > trailLayer에는 그동안 펜으로 그린 궤적이 저장되어 있으므로, 이전에 그린 빨간 선 경로가 캔버스에 유지됩니다.
 
-   이후의 그리기 연산은 미리 정한 scale을 적용합니다.
+4.  **스케일 적용**
 
-5. **자동 명령 처리(수동은 제외)** :
+    ```javascript
+    p.scale(scale);
+    ```
 
-   ```javascript
-     if (plotto.motionJson.length > 0) {
-       if (drawMode === 1) { ... }
-       else if (drawMode === 2) { ... }
-       else if (drawMode === 3) {...}
-   }
-   ```
+    이후의 그리기 연산은 미리 정한 scale을 적용합니다.
 
-   - drawMode 1 : playJsonStep()을 호출하여 한 스텝만 처리합니다.
-   - drawMode 2
-     - performance.now() 함수를 사용하여, 0.1밀리초(빠른 속도) 단위로 `playJsonStepAndBake()`를 실행합니다.
-     - 한 프레임 내에 많은 스텝을 처리하여 빠른 그리기를 구현하였습니다.
-     - 이때 그리기는 한 프레임에 여러 번 실행되고, 로봇팔 이미지 렌더링은 한 프레임에 한번 실행되기 때문에 빠르게 그려지는 효과가 있습니다.
-   - drawMode 3 : `bakeAllToTrailLayer()`를 사용하여, motionJson를 while문을 통해 한번에 탐색하여 한번에 trailLayer에 그리기를 수행합니다.
+5.  **자동 명령 처리(수동은 제외)** :
 
-6. **관절 위치 계산**
+    ```javascript
+      if (plotto.motionJson.length > 0) {
+        if (drawMode === 1) { ... }
+        else if (drawMode === 2) { ... }
+        else if (drawMode === 3) {...}
+    }
+    ```
 
-   모드를 통해 정해진 currentAngleJoint1 / 2에 맞는 로봇 관절의 위치와 펜 위치를 계산합니다.
+    - drawMode 1 : playJsonStep()을 호출하여 한 스텝만 처리합니다.
+    - drawMode 2
+      - performance.now() 함수를 사용하여, 0.1밀리초(빠른 속도) 단위로 `playJsonStepAndBake()`를 실행합니다.
+      - 한 프레임 내에 많은 스텝을 처리하여 빠른 그리기를 구현하였습니다.
+      - 이때 그리기는 한 프레임에 여러 번 실행되고, 로봇팔 이미지 렌더링은 한 프레임에 한번 실행되기 때문에 <br> 빠르게 그려지는 효과가 있습니다.
+    - drawMode 3 : `bakeAllToTrailLayer()`를 사용하여, motionJson를 while문을 통해 한번에 탐색하여 <br>한번에 trailLayer에 그리기를 수행합니다.
 
-   ![](https://github.com/user-attachments/assets/2935e8ba-e0ed-43f8-bd0b-fc826958382d)
-   그림은 currentAngle1 / 2 가 0일때를 가정한 예시입니다. joint2가 있는 좌표 x2,y2를 구하기 위해, 각도는 `theta1 + upperRestAngle`(노란 부채꼴 영역)이 필요합니다.
+6.  **관절 위치 계산**
 
-   theta1는 `p.radians(currentAngleJoint1) \* -1` 값으로, 사용자 입력 각도(로봇 기준) 와 화면 좌표계(p5.js, 반시계가 +) 간의 방향 차이를 보정하기 위함입니다.
-   두 값을 더한 만큼의 각도를 이용하여 정기구학을 사용해 x2,y2 좌표를 계산합니다.
+    모드를 통해 정해진 currentAngleJoint1 / 2에 맞는 로봇 관절의 위치와 펜 위치를 계산합니다.
 
-   pen이 있는 좌표 x3,y3를 구하기 위해 각도는 `theta1 + upperRestAngle(노란 부채꼴 각도) - (currentAngleJoint2 + JOINT2_OFFSET(파란 부채꼴 각도))`가 필요합니다.
+    ![](https://github.com/user-attachments/assets/2935e8ba-e0ed-43f8-bd0b-fc826958382d)
 
-   > `theta1 + upperRestAngle : 노란 부채꼴 각도
-   > currentAngleJoint2 + JOINT2_OFFSET : 파란 부채꼴 각도
+    그림은 `currentAngle1`, `currentAngle2`가 0일 때를 가정한 예시입니다.
 
-   이 때, JOINT2_OFFSET은 현재 이미지 기준으로 143도 정도로, 로봇 팔이 ㄷ자모양일 때, currentAngleJoint2가 0임을 보장하기 위한 OFFSET입니다.
-   x2,y2를 구할때 사용한 각도 theta1 + upperRestAngle(노란 부채꼴 각도)에 반대방향(-)으로 (currentAngleJoint2 + JOINT2_OFFSET(파란 부채꼴 각도))만큼 뺀 각도를 사용하여 계산합니다
+         <참고>
+         > `theta1 + upperRestAngle : 노란 부채꼴 각도
+         > currentAngleJoint2 + JOINT2_OFFSET : 파란 부채꼴 각도
 
-7. **이미지 렌더링** :
+    - joint2가 있는 좌표 x2,y2를 구하기 위해, 각도는 `theta1 + upperRestAngle`(노란 부채꼴 영역)이 필요합니다.
 
-   ![](https://github.com/user-attachments/assets/fa0ff823-0654-4730-b21b-0e54b57b1845)
+    - theta1는 `p.radians(currentAngleJoint1) \* -1` 값으로, <br>사용자 입력 각도(로봇 기준) 와 화면 좌표계(p5.js, 반시계가 +) 간의 방향 차이를 보정하기 위함입니다.
 
-   이미지 렌더링은 관절위치 계산과 유사하지만, p.rotate가 이미지가 아닌 좌표계를 회전시킨다는 것과, 이미지 자체가 이미 회전된 상태(rest angle) 임을 고려해야 합니다.
+    - 두 값을 더한 만큼의 각도를 이용하여 정기구학을 사용해 x2,y2 좌표를 계산합니다.
 
-   우선, upperArm 이미지는 `currentJointAngle = 0` 일 때, x축으로 평행함으로, `p.rotate( - currentJointAngle)`를 사용하여 렌더링 합니다.
+    - pen이 있는 좌표 x3,y3를 구하기 위한 각도 값으로 <br> `theta1 + upperRestAngle(노란 부채꼴 각도) - (currentAngleJoint2 + JOINT2_OFFSET(파란 부채꼴 각도))`<br>가 필요합니다.
 
-   이후, ForeArm 이미지 렌더링 각도는 $x_3, y_3$을 구할 때의 각도와 비슷하지만, p.rotate()는 이미지를 회전하는 것이 아닌, 좌표계를 회전하는 방식이다 보니, 이미지 자체의 회전된 각도(foreRestAngle)만큼 각도 차이가 나게 됩니다.
+    - 이때, JOINT2_OFFSET은 현재 이미지 기준으로 143도 정도로, <br>로봇 팔이 `ㄷ`모양일 때 currentAngleJoint2가 0임을 보장하기 위한 OFFSET입니다.
 
-   이 각도 만큼 빼 주어(-foreRestAngle이므로 반시계방향) 이미지의 회전 각도 만큼을 더 회전하여 x3,y3와 이미지의 pen 위치와 맞게 합니다.
+    - x2,y2를 구할 때 사용한 각도 `theta1 + upperRestAngle`에 반대 방향(-)으로<br> `currentAngleJoint2 + JOINT2_OFFSET`만큼 뺀 각도를 사용하여 계산합니다
 
-8. **펜 위치 및 실시간 궤적 추가**
+7.  **이미지 렌더링** :
 
-   penX, penY에 x3, y3의 펜 끝 좌표를 저장하여, scale 만큼을 곱한 penScreenX, penScreenY를 계산하고, prevPenState와 $('pen').d를 통해 궤적을 추가합니다.
+    ![](https://github.com/user-attachments/assets/fa0ff823-0654-4730-b21b-0e54b57b1845)
 
-   이 궤적 추가는 수동 모드와, 자동모드 (drawMode === 1)에서 그리기를 보장하기 위함입니다.
+    - 이미지 렌더링은 관절위치 계산과 유사하지만, `p.rotate`가 이미지가 아닌 **좌표계를 회전**시킨다는 것과, <br>이미지 자체가 이미 회전된 상태(rest angle)임을 고려해야 합니다.
 
-9. **관절 범위 기록** :
+    - 우선, upperArm 이미지는 `currentJointAngle = 0` 일 때, x축으로 평행함으로,<br> `p.rotate( - currentJointAngle)`를 사용하여 렌더링 합니다.
 
-   ```javascript
-   if (debugFrame > 5) {
-     minJoint1 = Math.min(minJoint1, currentAngleJoint1);
-     maxJoint1 = Math.max(maxJoint1, currentAngleJoint1);
-     minJoint2 = Math.min(minJoint2, currentAngleJoint2);
-     maxJoint2 = Math.max(maxJoint2, currentAngleJoint2);
-   }
-   ```
+    - 이후, ForeArm 이미지 렌더링 각도는 $x_3, y_3$을 구할 때의 각도와 비슷하지만, `p.rotate()`는 이미지를 회전하는 것이 아닌, <br>좌표계를 회전하는 방식이므로 이미지 자체의 회전된 각도(`foreRestAngle`)만큼 각도 차이가 발생하게 됩니다.
 
-   `debugFrame > 5` 일 때, `currentAngleJoint` 값에서 기록된 관절 범위를 저장합니다.
+    - 해당 각도 만큼 보정하여 이미지의 회전 각도 만큼을 더 회전하여 x3,y3와 이미지의 pen 위치와 맞게 합니다.
+      > `-foreRestAngle`이므로 반시계방향입니다.
+
+8.  **펜 위치 및 실시간 궤적 추가**
+
+    1. penX, penY에 x3, y3의 펜 끝 좌표를 저장합니다.
+    2. scale 만큼을 곱한 penScreenX, penScreenY를 계산합니다.
+    3. prevPenState와 $('pen').d를 통해 궤적을 추가합니다.
+
+    > 이 궤적 추가는 수동 모드와, 자동모드 (drawMode === 1)에서 그리기를 보장하기 위함입니다.
+
+9.  **관절 범위 기록** :
+
+    ```javascript
+    if (debugFrame > 5) {
+      minJoint1 = Math.min(minJoint1, currentAngleJoint1);
+      maxJoint1 = Math.max(maxJoint1, currentAngleJoint1);
+      minJoint2 = Math.min(minJoint2, currentAngleJoint2);
+      maxJoint2 = Math.max(maxJoint2, currentAngleJoint2);
+    }
+    ```
+
+    `debugFrame > 5` 일 때, `currentAngleJoint` 값에서 기록된 관절 범위를 저장합니다.
 
 10. **디버그 텍스트 출력**
 
@@ -1095,6 +1121,10 @@ function drawSimulator(p) {
 
 ## 결론
 
-sketch는 spine이 생성한 motionJson을 실행해 `currentAngleJoint\*/pen` 상태를 갱신하고,
+sketch는 spine이 생성한 motionJson을 실행해 `currentAngleJoint`과 `pen` 상태를 갱신하고,
 
 그 상태를 기반으로 FK와 이미지 변환을 적용해 로봇과 궤적을 렌더링하는 시뮬레이터입니다.
+
+**파이프라인**
+
+![Image](https://github.com/user-attachments/assets/a3f4f3d6-530a-44ab-9759-c5e2620c8454)
