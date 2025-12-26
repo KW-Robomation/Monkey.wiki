@@ -174,8 +174,8 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
 
 
 ## 3. 객체 정의
-## 4. 주요 함수
 
+## 4. 주요 함수
 ### function extractPathPointsFromSvg(svgText, opts = {})
 extractPathPointsFromSvg(svgText, opts={}) 함수는 SVG 이미지 소스 (svgText)를 입력으로 받아, 그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고 이를 좌표 리스트로 반환하는 기능을 합니다. 
 
@@ -387,5 +387,11 @@ bridge 구간은 펜을 든 이동이므로, pen은 0으로 기록합니다.
 ```
 이 결과를 통해, 좌표 -> 로봇의 step 증분값 으로 바꾸는 처리를 거처, 로봇이 이용 가능한 명령으로 변경하게 됩니다.
 
+### resamplePathByAngle(points, maxDeltaDeg = plotto.MAX_DELTA_DEG)
 
-이후 알잘딱깔센 조져
+resamplePathByAngle 함수는 연속된 두 점 사이의 관절 각도 변화가 maxDeltaDeg를 넘지 않도록 중간 점을 삽입하는 함수입니다.
+
+#### 실행 동작
+초기화 및 첫 점 추가 : 결과 리스트 result를 생성하고, 첫 점은 그대로 추가합니다. 또한, 첫 점의 역기구학 해도 미리 보관합니다. 이후 각 인접한 점 쌍(prevPoint, currPoint)에 대해 두 점의 역기구학 결과 각도를 구한 뒤, 각각 변화량을 확인합니다.
+두 관절의 각도 변화가 maxDeltaDeg 이하라면 그대로 두고, 아니라면 절반으로 
+
