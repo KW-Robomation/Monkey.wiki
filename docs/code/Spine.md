@@ -289,26 +289,44 @@ buildFromSvgText는 svg 경로 문자열을 받아 일련의 처리를 거처 �
 | `flipY`       | `boolean` | SVG 좌표계의 Y축을 상하 반전할지 여부를 설정합니다.                     | `false`              |
 | `maxDeltaDeg` | `number`  | 포인트 간 허용되는 최대 관절 각도 변화량(도 단위)입니다.                | `this.MAX_DELTA_DEG` |
 
-#### 실행 동작
+**실행 동작**
 
-svg 경로를 통해 초기 점 배열 추출 : 매개변수 svgText를 extractPathPointsFromSvg()를 통해 점 배열을 추출하여, rawPts 배열에 저장합니다. 반환된 rawPts는 {x,y,pen} 객체들의 배열로, svg 경로를 따라 샘플링 된 점을 담고 있습니다.
-좌표 정규화 : rawPts 배열은 원본 SVG 좌표계를 따르는 점 배열인데, 이를 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE) 범위에 매핑합니다. 이때, SVG_BOX_SIZE x SVG_BOX_SIZE 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다. 이렇게 정규화한 좌표를 ptsBox에 저장합니다.
-로봇 좌표계로 매핑 : ptsBox는 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE)로 정규회 되어 있는데,mapBoxToRobotTargets() 함수를 통해 시작을 0,0이 아닌 baseX, baseY부터 시작하도록 평행이동합니다. 이 좌표를 fitted 배열에 저장합니다.
-각도 변화 기반 리샘플링 : 로봇팔의 좌표 -> 좌표의 운동 각동 변화가 #MAX_DELTA_DEG보다 낮게 리샘플링 하는 작업입니다. 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
-상태 저장 : fitted 배열을 plotto.svgPathPoints에 저장하고, this.jsonBuilt = false로 설정하여, 아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
-motionJson 생성 : 마지막으로 buildMotionJsonFromSvg() 메서드를 호출하여, svgPathPoints를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. motionJson이 완성되면, 내부에서 plotEncode()를 사용해 이 명령들을 이진 포맷으로 압축하여 this.plot 속성에 저장합니다.
+1. **svg 경로를 통해 초기 점 배열 추출**
+    - 매개변수 svgText를 `extractPathPointsFromSvg()`를 통해 점 배열을 추출하여, rawPts 배열에 저장합니다. 
+    - 반환된 rawPts는 {x,y,pen} 객체들의 배열로, svg 경로를 따라 샘플링 된 점을 담고 있습니다.
+
+2. **좌표 정규화**
+    - rawPts 배열은 원본 SVG 좌표계를 따르는 점 배열인데, 이를 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE) 범위에 매핑합니다. 
+    - 이때, `SVG_BOX_SIZE x SVG_BOX_SIZE` 크기의 박스에 최대한 가득 차게 확대/축소하고 위치를 맞춥니다. 
+      > 이렇게 정규화한 좌표를 ptsBox에 저장합니다.
+
+3. **로봇 좌표계로 매핑**
+    - ptsBox는 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE)로 정규화되어 있는데, `mapBoxToRobotTargets()` 함수를 통해 <br>시작을 (`0,0`)이 아닌 (`baseX, baseY`)부터 시작하도록 평행이동합니다. 
+      > 이 좌표를 `fitted` 배열에 저장합니다.
+
+4. **각도 변화 기반 리샘플링**
+
+    - 로봇팔의 좌표 -> 좌표의 운동 각동 변화가 `#MAX_DELTA_DEG`보다 낮게 리샘플링 하는 작업입니다. 
+    - 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
+
+5. **상태 저장**
+    - fitted 배열을 plotto.svgPathPoints에 저장하고, this.jsonBuilt = false로 설정하여, 아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
+
+6. **motionJson 생성**
+    - 마지막으로 buildMotionJsonFromSvg() 메서드를 호출하여, svgPathPoints를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 
+    - motionJson이 완성되면, 내부에서 plotEncode()를 사용해 이 명령들을 이진 포맷으로 압축하여 this.plot 속성에 저장합니다.
 
 ### buildMotionJsonFromSvg()
 
 buildMotionJsonFromSvg함수는 svgPathPoint를 입력으로 받아, 로봇 팔 각 관절에 대한 세부 움직임 명령 리스트 motionJson을 생성합니다. 결과적으로 로봇팔이 처음 위치에서 시작하여 경로의 모든 점을 방문하고, 펜을 올리거나 내리는 동작까지 포함한 명령이 만들어집니다.
 이 떄, 모든 명령은 plotto에서 정의된 MAX_STEPS_PT를 넘지 않는 명령으로 변환합니다.
 
-#### 실행 동작
+**실행 동작**
 
-**초기 설정 및 유효성 체크** : 함수가 호출되면 this.jsonBulit를 확인하여, plotto 객체에서 motionJson이 만들어졌는지를 확인합니다. 만든 적이 있다면 다시 만들지 않고 종료합니다.
+1. **초기 설정 및 유효성 체크** : 함수가 호출되면 this.jsonBulit를 확인하여, plotto 객체에서 motionJson이 만들어졌는지를 확인합니다. 만든 적이 있다면 다시 만들지 않고 종료합니다.
 그런다음 plotto motionJson 리스트를 초기화하고, curStepJ1, curStepJ2(현재 관절 위치를 추적하는 변수)를 0으로 초기화합니다. 또한, ji ~ j2의 각도 최대최소 스탭을 나타내는 (j1MinStep 등) 변수도 스탭 단위로 각도 제한을 저장해둡니다.
 
-##### 보조 함수 moveToTarget(targetJ1, targetJ2, penState)
+    (1) **보조 함수 moveToTarget(targetJ1, targetJ2, penState)**
 
 이 내부 함수는 현재 관절 위치에서 목표 관절 위치(targetJ1, targetJ2)까지 펜 상태 penstate로 이동하는데 필요한 d1,d2 명령을 motionJson에 추가합니다.
 `totalDiff1 = targetJ1 - curStepJ1, totalDiff2 = targetJ2 - curStepJ2, maxDiff = max(|totalDiff1|, |totalDiff2|)` 식으로 구해서, 만약 maxDiff가 0이면 펜 상태가 바뀌지 않으면 motionJson에 추가하지 않고, pen 상태가 바뀌는 경우만 motionJson에 추가합니다.
@@ -317,19 +335,20 @@ maxDiff가 0이 아니라면, 실제 움직임이 필요한 것이므로, 큰 �
 
 `rem1 = totalDiff1, rem2 = totalDiff2`으로 남은 이동 스텝을 저장하고, 반복문을 통해서 MAX_STEPS_PT까지 자릅니다. 이후 `$('pen').d = penState;`로 현재 펜 상태를 지정하고, 반복문 안에서는 펜 상태를 바꾸지 않으면서, rem1과 rem2가 0이 될때까지 반복합니다. 이 moveToTarget 함수를 통해 모든 d1, d2가 MAX_STEPS_PT 이하로 이루어집니다.
 
-**홈 위치 -> 첫 번째 경로 점 이동**
+2. **홈 위치 -> 첫 번째 경로 점 이동**
 로봇팔이 처음에는 홈 위치(Joint1 : 0도, Joint2 : 0도)에서 시작한다 가정하고, 가장 처음으로 진행하는 일은 svgPathPoints[0]을 가져와서, inverseKinematics2DOF()함수를 호출하는 일 입니다.
 inverseKinematics2DOF()시, 처음 점에서 시작하므로, prevJ1=0, prevJ2=0으로 역기구학 계산을 진행합니다. 이후 얻은 각도 값을 firstIk에 반환하여, firstIK를 STEP 단위로 변환 후, penState = 0(시작할때 이므로)로 moveToTarget() 함수를 호출합니다.
 
 이 호출로 인해 홈 위치에서 첫 점의 스탭까지의 명령이 plotto.motionJson에 추가됩니다. 이후 계산한 각도를 prevJ1Deg, prevJ2Deg에 저장합니다.
 
-**경로를 따라 점 이동** : 이제 svgPathPoint의 모든 점을 차례대로 순회하며 처리합니다.
+3. **경로를 따라 점 이동** : 이제 svgPathPoint의 모든 점을 차례대로 순회하며 처리합니다.
 `for (let idx = 0; idx < totalPoints; idx++)` 반복문을 통해 순회합니다.
 svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() 를 반복합니다. 이때, curStepJ1, curStepJ2, prevJ1Deg, prevJ2Deg도 업데이트 합니다.
 
-**마무리** :
-루프가 끝난 후, prevPen !==0(펜이 내려진 상태)라면 펜을 올리는 명령을 추가합니다.`this.motionJson.push({ d1: 0, d2: 0, pen: 0 })`
-이후 `this.plot = plotEncode(this.motionJson);`를 통해 motionJson을 plot에 저장합니다(1 byte 형태)
+4. **마무리**
+
+    - 루프가 끝난 후, prevPen !==0(펜이 내려진 상태)라면 펜을 올리는 명령을 추가합니다.<br>`this.motionJson.push({ d1: 0, d2: 0, pen: 0 })`
+    - 이후 `this.plot = plotEncode(this.motionJson);`를 통해 motionJson을 plot에 저장합니다(1 byte 형태)
 
 ### initLinkGeometry()
 
@@ -357,7 +376,14 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
 입력된 각도가 -180°보다 작으면 360°를 반복적으로 더해 범위 안으로 맞춥니다.
 결과적으로 모든 각도를 동일한 기준 범위로 변환하여 각도 비교나 보간 시 발생할 수 있는 불연속 문제를 방지합니다.
 
+
+### 파싱 관련 함수
+
+#### 시뮬레이션 상에 사용되는 plotto 객체를 간단히 다룹니다. 자세한 내용은 [Parsing](Parsing) 문서의 `'파싱 관련 함수'`를 참고하세요.
+
+
 ### extractPathPointsFromSvg(svgText, opts = {})
+
 
 extractPathPointsFromSvg(svgText, opts={}) 함수는 SVG 이미지 소스 (svgText)를 입력으로 받아, 그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고 이를 좌표 리스트로 반환하는 기능을 합니다.
 
