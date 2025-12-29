@@ -384,7 +384,7 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
    - SVG 이미지 소스 (svgText)를 입력으로 받아
     그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고
     이를 좌표 리스트로 반환합니다. 
-  > 자세한 내용은 [Parsing](Parsing) 문서의 `'파싱 관련 함수'`를 참고하세요.
+  > 자세한 내용은 [Parsing](Parsing#4-파싱-관련-함수-spinejs에서-정의됨) 문서의 `'4. 파싱 관련 함수 (spine.js에서 정의됨)'`를 참고하세요.
 
 ### normalizeToBox(points)
 
