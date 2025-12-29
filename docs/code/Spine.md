@@ -377,20 +377,15 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
 -  결과적으로 모든 각도를 동일한 기준 범위로 변환하여 각도 비교나 보간 시 발생할 수 있는 불연속 문제를 방지합니다.
 
 
-### 파싱 관련 함수
-
-> 자세한 내용은 [Parsing](Parsing) 문서의 `'파싱 관련 함수'`를 참고하세요.
-
-
 ### extractPathPointsFromSvg(svgText, opts = {})
 
 기능은 다음과 같습니다.
 
    - SVG 이미지 소스 (svgText)를 입력으로 받아
     그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고
-    이를 좌표 리스트로 반환합니다.
+    이를 좌표 리스트로 반환합니다. 
   > 자세한 내용은 [Parsing](Parsing) 문서의 `'파싱 관련 함수'`를 참고하세요.
-  
+
 ### normalizeToBox(points)
 
 normalizeToBox 함수는 points의 모든 점을 0 ~ SVG_BOX_SIZE 범위에 매핑합니다. 즉 그림을 SVG_BOX_SIZE x SVG_BOX_SIZE 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다.
