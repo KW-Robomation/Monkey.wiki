@@ -67,7 +67,7 @@ Plotto 로봇 팔 코드의 구성 요소와 작동 방식을 다루며, 해당 
 
   이미지 좌표를 실제 로봇의 길이 단위로 변환하기 위한 스케일 계수입니다.
 
-  예) `const imageScale = 0.5;` : 이미지 길이를 절반 스케일 후 실제 길이로 사용합니다.
+    예) `const imageScale = 0.5;` : 이미지 길이를 절반 스케일 후 실제 길이로 사용합니다.
 
 > 이 값들은 로봇 팔의 기구학적 특성을 설정하고, 이미지 또는 설계도에서 측정된 좌표를 사용하여 로봇 팔의 길이와 각도를 계산하는 데 활용됩니다. 
 
@@ -188,7 +188,7 @@ new Plotto()로 객체를 생성하면 호출되는 생성자입니다.<br>
 
 4. **이전 경로 데이터 초기화**
     - 설정이 변경되었으므로, `#jsonBuilt`를 `false`로 하고, `#motionJson`과 `#plot` 배열을 빈 배열로 초기화합니다.
-    - 또한 `initLinkGeometry()`를 호출하여, 현재 이미지 정보 상 `#link1, #link2, #upperRestAngle, #foreRestAngle`을 계산하여 필드에 설정합니다.
+    - 또한 `initLinkGeometry()`를 호출하여, 현재 이미지 정보 상 `#link1, #link2, #upperRestAngle, #foreRestAngle`을 계산하여 <br> 필드에 설정합니다.
 
 ### fkPenXY_deg(j1Deg, j2Deg)
 
@@ -272,22 +272,24 @@ new Plotto()로 객체를 생성하면 호출되는 생성자입니다.<br>
 
 ### buildFromSvgText(svgText, opts = {})
 
-buildFromSvgText는 svg 경로 문자열을 받아 일련의 처리를 거처 로봇팔의 경로 데이터(`#motionJson`, `#plot`)를 만듭니다.
+SVG 경로 문자열을 받아 일련의 처리를 거처 로봇팔의 경로 데이터(`#motionJson`, `#plot`)를 만듭니다.
 
 **매개변수**
 
 | 매개변수  | 타입     | 설명                                                                        | 기본값 / 비고 |
 | --------- | -------- | --------------------------------------------------------------------------- | ------------- |
-| `svgText` | `string` | SVG 파일의 전체 텍스트 내용입니다. 파싱되어 경로(path) 데이터로 변환됩니다. | 필수          |
+| `svgText` | `string` | SVG 파일의 전체 텍스트 내용입니다. <br>파싱되어 경로(path) 데이터로 변환됩니다. | 필수          |
 | `opts`    | `object` | SVG → 로봇 경로 변환 과정에서 사용되는 옵션 객체입니다.                     | 선택          |
 
-##### opts 세부 옵션
+
+**opts 세부 옵션**
 
 | 옵션명        | 타입      | 설명                                                                    | 기본값 / 비고        |
 | ------------- | --------- | ----------------------------------------------------------------------- | -------------------- |
 | `k`           | `number`  | 정규화된 SVG 박스를 로봇 좌표계로 매핑할 때 적용되는 스케일 계수입니다. | `1.0`                |
 | `flipY`       | `boolean` | SVG 좌표계의 Y축을 상하 반전할지 여부를 설정합니다.                     | `false`              |
 | `maxDeltaDeg` | `number`  | 포인트 간 허용되는 최대 관절 각도 변화량(도 단위)입니다.                | `this.MAX_DELTA_DEG` |
+
 
 **실행 동작**
 
@@ -310,40 +312,64 @@ buildFromSvgText는 svg 경로 문자열을 받아 일련의 처리를 거처 �
     - 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
 
 5. **상태 저장**
-    - fitted 배열을 plotto.svgPathPoints에 저장하고, this.jsonBuilt = false로 설정하여, 아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
+    - fitted 배열을 `plotto.svgPathPoints`에 저장하고, `this.jsonBuilt = false`로 설정하여, <br>아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
 
 6. **motionJson 생성**
-    - 마지막으로 buildMotionJsonFromSvg() 메서드를 호출하여, svgPathPoints를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 
-    - motionJson이 완성되면, 내부에서 plotEncode()를 사용해 이 명령들을 이진 포맷으로 압축하여 this.plot 속성에 저장합니다.
+    - 마지막으로 `buildMotionJsonFromSvg()` 메서드를 호출하여, `svgPathPoints`를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 
+    - `motionJson`이 완성되면, 내부에서 `plotEncode()`를 사용해 이 명령들을 이진 포맷으로 압축하여 `this.plot` 속성에 저장합니다.
 
 ### buildMotionJsonFromSvg()
 
-buildMotionJsonFromSvg함수는 svgPathPoint를 입력으로 받아, 로봇 팔 각 관절에 대한 세부 움직임 명령 리스트 motionJson을 생성합니다. 결과적으로 로봇팔이 처음 위치에서 시작하여 경로의 모든 점을 방문하고, 펜을 올리거나 내리는 동작까지 포함한 명령이 만들어집니다.
-이 떄, 모든 명령은 plotto에서 정의된 MAX_STEPS_PT를 넘지 않는 명령으로 변환합니다.
+`svgPathPoint`를 입력으로 받아, 로봇 팔 각 관절에 대한 세부 움직임 명령 리스트 motionJson을 생성합니다. <br>결과적으로 로봇팔이 처음 위치에서 시작하여 경로의 모든 점을 방문하고, 펜을 올리거나 내리는 동작까지 포함한 명령이 만들어집니다.
+
+이때 모든 명령은 plotto에서 정의된 MAX_STEPS_PT를 넘지 않는 명령으로 변환합니다.
 
 **실행 동작**
 
-1. **초기 설정 및 유효성 체크** : 함수가 호출되면 this.jsonBulit를 확인하여, plotto 객체에서 motionJson이 만들어졌는지를 확인합니다. 만든 적이 있다면 다시 만들지 않고 종료합니다.
-그런다음 plotto motionJson 리스트를 초기화하고, curStepJ1, curStepJ2(현재 관절 위치를 추적하는 변수)를 0으로 초기화합니다. 또한, ji ~ j2의 각도 최대최소 스탭을 나타내는 (j1MinStep 등) 변수도 스탭 단위로 각도 제한을 저장해둡니다.
+1. **초기 설정 및 유효성 체크**
 
-    (1) **보조 함수 moveToTarget(targetJ1, targetJ2, penState)**
+    - 함수가 호출되면 `this.jsonBulit`를 확인하여, plotto 객체에서 motionJson이 생성되었는지 확인합니다. 생성 이력이 있다면 다시 만들지 않고 종료합니다.
 
-이 내부 함수는 현재 관절 위치에서 목표 관절 위치(targetJ1, targetJ2)까지 펜 상태 penstate로 이동하는데 필요한 d1,d2 명령을 motionJson에 추가합니다.
-`totalDiff1 = targetJ1 - curStepJ1, totalDiff2 = targetJ2 - curStepJ2, maxDiff = max(|totalDiff1|, |totalDiff2|)` 식으로 구해서, 만약 maxDiff가 0이면 펜 상태가 바뀌지 않으면 motionJson에 추가하지 않고, pen 상태가 바뀌는 경우만 motionJson에 추가합니다.
+    - 이후 plotto motionJson 리스트를 초기화하고, `curStepJ1`, `curStepJ2`를 0으로 초기화합니다. 
+      > `curStepJ1`, `curStepJ2`는 현재의 관절 위치를 추적하는 변수입니다.
 
-maxDiff가 0이 아니라면, 실제 움직임이 필요한 것이므로, 큰 움직임을 한번에 하지 않고 MAX_STEPS_PT 이하의 작은 단계로 쪼개어 여러 움직임으로 추가합니다.
+    - 또한 j1 ~ j2의 각도 최대/최소 스탭을 나타내는 변수도 스탭 단위로 각도 제한을 저장해둡니다.
+
+    **cf. 보조 함수 moveToTarget(targetJ1, targetJ2, penState)**
+
+    - 이 내부 함수는 현재 관절 위치에서 목표 관절 위치(targetJ1, targetJ2)까지 펜 상태 penstate로 이동하는데 필요한 d1,d2 명령을 motionJson에 추가합니다.
+
+      ```javascript
+      totalDiff1 = targetJ1 - curStepJ1,
+      totalDiff2 = targetJ2 - curStepJ2,
+      maxDiff = max(|totalDiff1|, |totalDiff2|)
+      ```
+
+    - 위 식에서 도출된 `totalDiff1`, `totalDiff2`, `maxDiff`를 통해, <br>만약 `maxDiff`가 0이면 펜 상태가 바뀌지 않으면 motionJson에 추가하지 않고, pen 상태가 바뀌는 경우만 motionJson에 추가합니다.
+
+      ```javascript
+      totalDiff1 = targetJ1 - curStepJ1,
+      totalDiff2 = targetJ2 - curStepJ2,
+      maxDiff = max(|totalDiff1|, |totalDiff2|)
+      ```
+
+    - maxDiff가 0이 아니라면, 실제 움직임이 필요한 것이므로, 큰 움직임을 한번에 하지 않고 MAX_STEPS_PT 이하의 작은 단계로 쪼개어 여러 움직임으로 추가합니다.
 
 `rem1 = totalDiff1, rem2 = totalDiff2`으로 남은 이동 스텝을 저장하고, 반복문을 통해서 MAX_STEPS_PT까지 자릅니다. 이후 `$('pen').d = penState;`로 현재 펜 상태를 지정하고, 반복문 안에서는 펜 상태를 바꾸지 않으면서, rem1과 rem2가 0이 될때까지 반복합니다. 이 moveToTarget 함수를 통해 모든 d1, d2가 MAX_STEPS_PT 이하로 이루어집니다.
 
 2. **홈 위치 -> 첫 번째 경로 점 이동**
-로봇팔이 처음에는 홈 위치(Joint1 : 0도, Joint2 : 0도)에서 시작한다 가정하고, 가장 처음으로 진행하는 일은 svgPathPoints[0]을 가져와서, inverseKinematics2DOF()함수를 호출하는 일 입니다.
-inverseKinematics2DOF()시, 처음 점에서 시작하므로, prevJ1=0, prevJ2=0으로 역기구학 계산을 진행합니다. 이후 얻은 각도 값을 firstIk에 반환하여, firstIK를 STEP 단위로 변환 후, penState = 0(시작할때 이므로)로 moveToTarget() 함수를 호출합니다.
+
+    로봇팔이 처음에는 홈 위치(Joint1 : 0도, Joint2 : 0도)에서 시작한다 가정하고, 가장 처음으로 진행하는 일은 svgPathPoints[0]을 가져와서, inverseKinematics2DOF()함수를 호출하는 일 입니다.
+    `inverseKinematics2DOF()`시, 처음 점에서 시작하므로, `prevJ1 = 0`, `prevJ2 = 0`으로 역기구학 계산을 진행합니다. 이후 얻은 각도 값을 `firstIk`에 반환하여, `firstIK`를 STEP 단위로 변환 후, penState = 0(시작할때 이므로)로 `moveToTarget()` 함수를 호출합니다.
 
 이 호출로 인해 홈 위치에서 첫 점의 스탭까지의 명령이 plotto.motionJson에 추가됩니다. 이후 계산한 각도를 prevJ1Deg, prevJ2Deg에 저장합니다.
 
-3. **경로를 따라 점 이동** : 이제 svgPathPoint의 모든 점을 차례대로 순회하며 처리합니다.
-`for (let idx = 0; idx < totalPoints; idx++)` 반복문을 통해 순회합니다.
-svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() 를 반복합니다. 이때, curStepJ1, curStepJ2, prevJ1Deg, prevJ2Deg도 업데이트 합니다.
+3. **경로를 따라 점 이동**
+
+    - svgPathPoint의 모든 점을 차례대로 순회하며 처리합니다.
+    - `for (let idx = 0; idx < totalPoints; idx++)` 반복문을 통해 순회합니다.
+    - svgPathPoint에서 좌표를 얻어, `inverseKinematics2DOF() -> moveToTarget()` 를 반복합니다. 
+    - `curStepJ1`, `curStepJ2`, `prevJ1Deg`, `prevJ2Deg`를 업데이트 합니다.
 
 4. **마무리**
 
@@ -354,15 +380,21 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
 
 로봇 팔 이미지에 정의된 기준 좌표를 이용해 상부 팔(link1)과 하부 팔(link2)의
 길이와 기준 자세 각도(rest angle)를 계산하는 초기화 함수입니다.
-이렇게 계산된 값들은 이후 정·역기구학 계산 시 이미지 기준과 실제 관절 각도 간의 보정값으로 사용됩니다.
 
-#### 실행 동작
+> 계산된 값들은 이후 정·역기구학 계산 시 이미지 기준과 실제 관절 각도 간의 보정값으로 사용됩니다.
 
-상부 팔 길이 구하기 : UPPER_JOINT_BASE와 UPPER_JOINT_ELBOW 좌표 간의 거리를 계산하여 link1 길이로 설정합니다. 이 때, scale을 적용합니다.
-상부 팔 이미지 각도 구하기 : 두 점을 연결하는 선의 방향을 atan2로 계산하여 upperRestAngle로 저장합니다.
+**실행 동작**
 
-하부 팔 길이 구하기 : FORE_JOINT_ELBOW와 FORE_PEN 좌표 간의 거리를 계산하여 link2 길이로 설정합니다.이 때, scale을 적용합니다.
-하부 팔 이미지 각도 구하기 : 두 점을 연결하는 선의 방향을 atan2로 계산하여 foreRestAngle로 저장합니다.
+1. **상부 팔 길이 구하기**
+    - `UPPER_JOINT_BASE`와 `UPPER_JOINT_ELBOW` 좌표 간의 거리를 계산하여 link1 길이로 설정합니다. 이 때, scale을 적용합니다.
+
+2. **상부 팔 이미지 각도 구하기**
+    - 두 점을 연결하는 선의 방향을 atan2로 계산하여 `upperRestAngle`로 저장합니다.
+
+3. **하부 팔 길이 구하기**
+    - `FORE_JOINT_ELBOW`와 `FORE_PEN` 좌표 간의 거리를 계산하여 link2 길이로 설정합니다.이때 scale을 적용합니다.
+4. **하부 팔 이미지 각도 구하기**
+    - 두 점을 연결하는 선의 방향을 atan2로 계산하여 `foreRestAngle`로 저장합니다.
 
 ## 3. 주요 함수
 
@@ -390,34 +422,49 @@ svgPathPoint에서 좌표를 얻어, inverseKinematics2DOF() -> moveToTarget() �
   2. 그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고
   3. 이를 좌표 리스트로 반환합니다.
 
-**매개 변수
+**매개 변수**
 
 이 함수는 두개의 인수를 받습니다.
-svgText : SVG 파일의 원본 텍스트 입니다. SVG를 문자열 형태로 제공하면, 함수가 이를 파싱하여 DOM 구조로 변환합니다.
-opts : 경로 추출과 샘플링 옵션을 담은 객체입니다. 기본값은 {}이며, 다음과 같은 속성을 지정할 수 있습니다.
+1. **svgText**
+    - SVG 파일의 원본 텍스트 입니다. 
+    - SVG를 문자열 형태로 제공하면, 함수가 이를 파싱하여 DOM 구조로 변환합니다.
+2. **opts**
+    - 경로 추출과 샘플링 옵션을 담은 객체입니다. 
+    - 기본값은 `{}`이며, 다음과 같은 속성을 지정할 수 있습니다.
 
-##### opts 옵션
+  3. **opts 옵션**
 
-| 옵션 이름         | 타입 / 기본값   | 설명                                                                                                                                              |
-| ----------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| sampleStep        | number / `null` | 샘플링 간격를 직접 지정합니다. 이 값이 주어지면 각 경로를 고정된 간격으로 샘플링하며, samplesPerPath설정은 무시됩니다.                            |
-| samplesPerPath    | number / `200`  | 각 도형의 경로를 몇 등분으로 나눌지에 대한 대략적인 기준입니다. 경로 전체를 이 값으로 나누어 평균 간격을 계산합니다.                              |
-| maxStepClamp      | number / `2`    | 샘플 간격의 상한값을 지정합니다. 너무 긴 경로의 경우 간격이 지나치게 커지는 것을 방지하기 위한 값으로, 간격이 이보다 크다면 이 값으로 고정됩니다. |
-| maxSamplesPerPath | number / `3000` | 각 경로당 생성될 수 있는 최대 샘플 점 갯수입니다.                                                                                                 |
-| bridgeScale       | number / `1.0`  | path간 이동 경로의 밀도를 결정하는 스케일 변수입니다.                                                                                             |
+      | 옵션 이름         | 타입 / 기본값   | 설명                                                                                                                                              |
+      | ----------------- | --------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------: |
+      | sampleStep        | number / `null` | 샘플링 간격를 직접 지정합니다. <br>이 값이 주어지면 각 경로를 고정된 간격으로 샘플링하며, `samplesPerPath` 설정은 무시됩니다.                            |
+      | samplesPerPath    | number / `200`  | 각 도형의 경로를 몇 등분으로 나눌지에 대한 대략적인 기준입니다. <br>경로 전체를 이 값으로 나누어 평균 간격을 계산합니다.                              |
+      | maxStepClamp      | number / `2`    | 샘플 간격의 상한값을 지정합니다. <br>너무 긴 경로의 경우 간격이 지나치게 커지는 것을 방지하기 위한 값으로, <br>간격이 이보다 크다면 이 값으로 고정됩니다. |
+      | maxSamplesPerPath | number / `3000` | 각 경로마다 생성될 수 있는 최대 샘플 점 개수입니다.                                                                                                 |
+      | bridgeScale       | number / `1.0`  | path 간 이동 경로의 밀도를 결정하는 스케일 변수입니다.                                                                                             |
 
 opts를 통해 경로 샘플링 간격과 밀도를 세밀하게 조정할 수 있습니다.
 
-#### 전반적인 실행 흐름
+4. **전반적인 실행 흐름**
 
-SVG 파싱 및 준비 : 주어진 svgText 문자열을 DOM Parser를 이용해 SVG DOM 객체로 변환하고, 가상으로 사용할 `<svg>`엘리먼트를 추가하여 SVG의 길이를 계산합니다.  
-도형 요소 수집 : SVG 내의 모든 그리기 요소(`<path>, <circle>, <rect>, <line>, <polygon>, <polyline>` 등)을 찾고, 표시 속성이 숨김 처리되지 않은 것만 선별합니다. 이때 각 요소마다 해당 요소에 적용된 변횐 행렬(Transform)을 계산하여 함께 보관합니다.  
-도형별 경로 변환 : 수집한 각 도형을 SVG `<path>`와 같은 형태인 경로 데이터(d)로 변환합니다. 기본 도형(`<rect>, <circle>`등)인 경우엔 경로 명령으로 바꾸고, 이미 `<path>`인 경우에는 그대로 사용하되, 내부에 MOVE 명령이 있을 경우 분리합니다.  
-경로 샘플링 : 각 경로에 대해 일정 간격으로 값을 증가시키며 `getPointAtLength`를 이용해 좌표를 샘플링합니다. 첫 점은 펜을 들어서 이동(pen = 0)하며, 아후 점은 펜을 대고 그리는(pen = 1)상태로 샘플링하여 localPoints 리스트를 얻습니다.  
-path 사이 보간 : 이전 경로의 마지막 점과 다음 경로 첫점 사이에 거리가 있다면, 펜을 든 상태로 해당 간격을 이동하는 중간 점을 삽입합니다.  
-포인트 반환 : 모든 경로 조각들에 대해 샘플링이 끝나면, 이들을 순서대로 points 배열에 이어붙입니다. 결과적으로 points에는 SVG의 모든 도형을 순회하는 좌표 점들이 차례대로 담기며, 각 점은 펜 상태를 가지고 있어 언제 선을 그리고 언제 이동하는지 구분됩니다. 마지막으로 이 points 배열을 반환합니다.
+    1. **SVG 파싱 및 준비**
+        - 주어진 svgText 문자열을 DOM Parser를 이용해 SVG DOM 객체로 변환하고, 가상으로 사용할 `<svg>`엘리먼트를 추가하여 SVG의 길이를 계산합니다.  
+    2. **도형 요소 수집**
+        - SVG 내의 모든 그리기 요소(`<path>, <circle>, <rect>, <line>, <polygon>, <polyline>` 등)을 찾고, 표시 속성이 숨김 처리되지 않은 것만 선별합니다. 
+        - 이때 각 요소마다 해당 요소에 적용된 변횐 행렬(Transform)을 계산하여 함께 보관합니다.  
+    3. **도형별 경로 변환**
+        - 수집한 각 도형을 SVG `<path>`와 같은 형태인 경로 데이터(d)로 변환합니다. 
+        - 기본 도형(`<rect>, <circle>`등)인 경우엔 경로 명령으로 바꾸고, 이미 `<path>`인 경우에는 그대로 사용하되, <br>내부에 `MOVE` 명령이 있을 경우 분리합니다.  
+    4. **경로 샘플링**
+        - 각 경로에 대해 일정 간격으로 값을 증가시키며 `getPointAtLength`를 이용해 좌표를 샘플링합니다. 
+        - 첫 점은 펜을 들어서 이동(pen = 0)하며, 아후 점은 펜을 대고 그리는(pen = 1)상태로 샘플링하여 localPoints 리스트를 얻습니다.  
+    5. **path 사이 보간**
+        - 이전 경로의 마지막 점과 다음 경로 첫점 사이에 거리가 있다면, 펜을 든 상태로 해당 간격을 이동하는 중간 점을 삽입합니다.  
+    6. **포인트 반환**
+        - 모든 경로 조각들에 대해 샘플링이 끝나면, 이들을 순서대로 points 배열에 이어붙입니다. 
+        - 결과적으로 points에는 SVG의 모든 도형을 순회하는 좌표 점들이 차례대로 담기며, 각 점은 펜 상태를 가지고 있어 언제 선을 그리고 언제 이동하는지 구분됩니다. 
+        - 최종적으로 이 points 배열을 반환합니다.
 
-#### 실행 동작
+5. **실행 동작**
 
 ##### SVG 파싱 및 초기 설정
 
