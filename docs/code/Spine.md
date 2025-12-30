@@ -533,9 +533,9 @@ SVG 경로를 로봇 펜이 따라갈 절대 위치 좌표로 매핑합니다.
 
 ---
 
-### 2.5. 움직임 명령 압축 및 인코딩: plotEncode / plotDecode
+### 움직임 명령 압축 및 인코딩: plotEncode / plotDecode
 
-### 작동 흐름
+**작동 흐름**
 
 1. **encodeNibble(d) / decodeNibble(n)**
 
