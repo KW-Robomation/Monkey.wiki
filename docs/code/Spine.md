@@ -144,7 +144,7 @@ SVG 경로로부터 추출한 점 좌표 리스트 입니다. <br>이 리스트�
 
 ### #plot
 
-motionJson으로 생성된 1바이트 배열로, d1,d2,pen의 값에 따라 1바이트로 압축하여 표현한 배열입니다. <br>plot의 표현 방식에 대해선 [Plotto_Path]를 참고해주세요
+motionJson으로 생성된 1바이트 배열로, d1,d2,pen의 값에 따라 1바이트로 압축하여 표현한 배열입니다. <br>plot의 표현 방식에 대해선 [Plotto_Path](Plotto_Path) 를 참고해주세요
 
 ### #jsonBuilt
 
