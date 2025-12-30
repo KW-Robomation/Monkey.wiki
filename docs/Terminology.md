@@ -137,7 +137,5 @@ plotto 프로젝트에서 정의한
 - SVG Parsing 처리: [Parsing](Parsing)
 - 하드웨어 기준 및 제원: [HW Specification](HW_Specification)
 - plotto Path 구조 및 통신 방식: [plotto Path](plotto_Path)
-- plotto 전체 함수 설명: [Function](Code)
+- plotto 전체 함수 설명: [Code](Code)
 
-본 문서는 위 문서들의  
-개념적 기반(reference) 역할을 수행합니다.
