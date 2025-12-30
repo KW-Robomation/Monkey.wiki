@@ -244,7 +244,7 @@ new Plotto()로 객체를 생성하면 호출되는 생성자입니다.<br>
       const theta2List = [theta2Abs, -theta2Abs]; // theta2 후보(theta2는 안으로 굽힌 팔, 바깥으로 굽힌 팔 두가지임.)
       ```
 
-구한 팔꿈치 각도는 절대값으로 두가지 경우가 있는데, 팔꿈치가 안쪽으로 굽힌 경우와, 바깥쪽으로 굽힌 경우입니다.
+    - 구한 팔꿈치 각도는 절대값으로 두가지 경우가 있는데, 팔꿈치가 안쪽으로 굽힌 경우와, 바깥쪽으로 굽힌 경우입니다.
 
 3. **각 후보에 대해 theta1 구하기**
 
@@ -266,63 +266,64 @@ new Plotto()로 객체를 생성하면 호출되는 생성자입니다.<br>
 
   4. **해 결정**
   
-  - 이후 각각 theta1, theta2에 대해 plotto에서 정의한 최대 최소 각도를 넘는지 확인하고, 제한 각도를 벗어나면 그 해는 사용 불가로 간주합니다.(aVaild 또는 bVaild = false)
+     - `theta1, theta2`에 대해 최대/최소 각도 범위와 비교하여, 제한을 벗어나면 그 해는 사용 불가로 간주합니다.
+        > (aVaild 또는 bVaild = false)
 
-  - 만약 둘 다 사용 가능하다면, 인자로 받은 prevJ1Deg와 prevJ2Deg를 이용해 더 가까운 각도를 출력합니다.
+      - 만약 둘 다 사용 가능하다면, 인자로 받은 prevJ1Deg와 prevJ2Deg를 이용해 더 가까운 각도를 출력합니다.
 
 ### buildFromSvgText(svgText, opts = {})
 
 SVG 경로 문자열을 받아 일련의 처리를 거처 로봇팔의 경로 데이터(`#motionJson`, `#plot`)를 만듭니다.
 
-**매개변수**
+1. **매개변수**
 
-| 매개변수  | 타입     | 설명                                                                        | 기본값 / 비고 |
-| --------- | -------- | --------------------------------------------------------------------------- | ------------- |
-| `svgText` | `string` | SVG 파일의 전체 텍스트 내용입니다. <br>파싱되어 경로(path) 데이터로 변환됩니다. | 필수          |
-| `opts`    | `object` | SVG → 로봇 경로 변환 과정에서 사용되는 옵션 객체입니다.                     | 선택          |
-
-
-**opts 세부 옵션**
-
-| 옵션명        | 타입      | 설명                                                                    | 기본값 / 비고        |
-| ------------- | --------- | ----------------------------------------------------------------------- | -------------------- |
-| `k`           | `number`  | 정규화된 SVG 박스를 로봇 좌표계로 매핑할 때 적용되는 스케일 계수입니다. | `1.0`                |
-| `flipY`       | `boolean` | SVG 좌표계의 Y축을 상하 반전할지 여부를 설정합니다.                     | `false`              |
-| `maxDeltaDeg` | `number`  | 포인트 간 허용되는 최대 관절 각도 변화량(도 단위)입니다.                | `this.MAX_DELTA_DEG` |
+    | 매개변수  | 타입     | 설명                                                                        | 기본값 / 비고 |
+    | --------- | -------- | --------------------------------------------------------------------------- | ------------- |
+    | `svgText` | `string` | SVG 파일의 전체 텍스트 내용입니다. <br>파싱되어 경로(path) 데이터로 변환됩니다. | 필수          |
+    | `opts`    | `object` | SVG → 로봇 경로 변환 과정에서 사용되는 옵션 객체입니다.                     | 선택          |
 
 
-**실행 동작**
+2. **opts 세부 옵션**
 
-1. **svg 경로를 통해 초기 점 배열 추출**
-    - 매개변수 svgText를 `extractPathPointsFromSvg()`를 통해 점 배열을 추출하여, rawPts 배열에 저장합니다. 
-    - 반환된 rawPts는 {x,y,pen} 객체들의 배열로, svg 경로를 따라 샘플링 된 점을 담고 있습니다.
+    | 옵션명        | 타입      | 설명                                                                    | 기본값 / 비고        |
+    | ------------- | --------- | ----------------------------------------------------------------------- | -------------------- |
+    | `k`           | `number`  | 정규화된 SVG 박스를 로봇 좌표계로 매핑할 때 적용되는 스케일 계수입니다. | `1.0`                |
+    | `flipY`       | `boolean` | SVG 좌표계의 Y축을 상하 반전할지 여부를 설정합니다.                     | `false`              |
+    | `maxDeltaDeg` | `number`  | 포인트 간 허용되는 최대 관절 각도 변화량(도 단위)입니다.                | `this.MAX_DELTA_DEG` |
 
-2. **좌표 정규화**
-    - rawPts 배열은 원본 SVG 좌표계를 따르는 점 배열인데, 이를 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE) 범위에 매핑합니다. 
-    - 이때, `SVG_BOX_SIZE x SVG_BOX_SIZE` 크기의 박스에 최대한 가득 차게 확대/축소하고 위치를 맞춥니다. 
-      > 이렇게 정규화한 좌표를 ptsBox에 저장합니다.
 
-3. **로봇 좌표계로 매핑**
-    - ptsBox는 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE)로 정규화되어 있는데, `mapBoxToRobotTargets()` 함수를 통해 <br>시작을 (`0,0`)이 아닌 (`baseX, baseY`)부터 시작하도록 평행이동합니다. 
-      > 이 좌표를 `fitted` 배열에 저장합니다.
+3. **실행 동작**
 
-4. **각도 변화 기반 리샘플링**
+    1. **svg 경로를 통해 초기 점 배열 추출**
+        - 매개변수 svgText를 `extractPathPointsFromSvg()`를 통해 점 배열을 추출하여, rawPts 배열에 저장합니다. 
+        - 반환된 rawPts는 {x,y,pen} 객체들의 배열로, svg 경로를 따라 샘플링 된 점을 담고 있습니다.
 
-    - 로봇팔의 좌표 -> 좌표의 운동 각동 변화가 `#MAX_DELTA_DEG`보다 낮게 리샘플링 하는 작업입니다. 
-    - 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
+    2. **좌표 정규화**
+        - rawPts 배열은 원본 SVG 좌표계를 따르는 점 배열인데, 이를 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE) 범위에 매핑합니다. 
+        - 이때, `SVG_BOX_SIZE x SVG_BOX_SIZE` 크기의 박스에 최대한 가득 차게 확대/축소하고 위치를 맞춥니다. 
+          > 이렇게 정규화한 좌표를 ptsBox에 저장합니다.
 
-5. **상태 저장**
-    - fitted 배열을 `plotto.svgPathPoints`에 저장하고, `this.jsonBuilt = false`로 설정하여, <br>아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
+    3. **로봇 좌표계로 매핑**
+        - ptsBox는 (0,0) ~ (SVG_BOX_SIZE,SVG_BOX_SIZE)로 정규화되어 있는데, `mapBoxToRobotTargets()` 함수를 통해 <br>시작을 (`0,0`)이 아닌 (`baseX, baseY`)부터 시작하도록 평행이동합니다. 
+          > 이 좌표를 `fitted` 배열에 저장합니다.
 
-6. **motionJson 생성**
-    - 마지막으로 `buildMotionJsonFromSvg()` 메서드를 호출하여, `svgPathPoints`를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 
-    - `motionJson`이 완성되면, 내부에서 `plotEncode()`를 사용해 이 명령들을 이진 포맷으로 압축하여 `this.plot` 속성에 저장합니다.
+    4. **각도 변화 기반 리샘플링**
+
+        - 로봇팔의 좌표 -> 좌표의 운동 각동 변화가 `#MAX_DELTA_DEG`보다 낮게 리샘플링 하는 작업입니다. 
+        - 이 함수를 통해 fitted 배열에 있는 좌표가 더 미세하게 분할되며, 분할된 배열이 fitted에 다시 저장됩니다.
+
+    5. **상태 저장**
+        - fitted 배열을 `plotto.svgPathPoints`에 저장하고, `this.jsonBuilt = false`로 설정하여, <br>아직 이 새로운 경로에 대한 motionJson이 생성되지 않았음을 표시합니다.
+
+    6. **motionJson 생성**
+        - 마지막으로 `buildMotionJsonFromSvg()` 메서드를 호출하여, `svgPathPoints`를 기반으로 로봇 팔의 세부 동작 명령 목록을 생성합니다. 
+        - `motionJson`이 완성되면, 내부에서 `plotEncode()`를 사용해 이 명령들을 이진 포맷으로 압축하여 `this.plot` 속성에 저장합니다.
 
 ### buildMotionJsonFromSvg()
 
 `svgPathPoint`를 입력으로 받아, 로봇 팔 각 관절에 대한 세부 움직임 명령 리스트 motionJson을 생성합니다. <br>결과적으로 로봇팔이 처음 위치에서 시작하여 경로의 모든 점을 방문하고, 펜을 올리거나 내리는 동작까지 포함한 명령이 만들어집니다.
 
-이때 모든 명령은 plotto에서 정의된 MAX_STEPS_PT를 넘지 않는 명령으로 변환합니다.
+이때 모든 명령은 plotto에서 정의된 `MAX_STEPS_PT`를 넘지 않는 명령으로 변환합니다.
 
 **실행 동작**
 
@@ -411,41 +412,50 @@ SVG 경로 문자열을 받아 일련의 처리를 거처 로봇팔의 경로 �
 
 ### extractPathPointsFromSvg(svgText, opts = {})
 
-기능은 다음과 같습니다.
-
-   - SVG 이미지 소스 (svgText)를 입력으로 받아
-    그 안에 포함된 모든 도형(graphic element)들의 경로를 따라 일정 간격의 점들을 추출하고
-    이를 좌표 리스트로 반환합니다. 
+SVG 이미지 소스 (svgText)를 입력받은 뒤, 안에 포함된 모든 도형(graphic element)들의 경로를 따라<br> 일정 간격의 점들을 추출하고, 이를 좌표 리스트로 반환하는 함수입니다. 
   > 자세한 내용은 [Parsing](Parsing#4-파싱-관련-함수-spinejs에서-정의됨) 문서의 `'4. 파싱 관련 함수 (spine.js에서 정의됨)'`를 참고하세요.
 
 ### normalizeToBox(points)
 
-normalizeToBox 함수는 points의 모든 점을 0 ~ SVG_BOX_SIZE 범위에 매핑합니다. 즉 그림을 SVG_BOX_SIZE x SVG_BOX_SIZE 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다.
+normalizeToBox 함수는 points의 모든 점을 `0 ~ SVG_BOX_SIZE` 범위에 매핑합니다. <br>즉 그림을 `SVG_BOX_SIZE * SVG_BOX_SIZE` 크기의 박스에 최대한 꽉 차게 축소/확대하고 위치를 맞춥니다.
 
-#### 실행 동작
+**실행 동작**
 
-최대 최소 값 찾기 : points의 점을 모두 순회하며 minX, maxX, minY, maxY를 구합니다.
-원본 경로의 폭과 높이 계산 : `w = maxX - minX , h = maxY - minY`와 같은 식으로 원본 points의 폭과 높이를 계산합니다.
-정규화 스케일 계산 : 경로가 SVG_BOX_SIZE에 들어오도록 더 큰 길이를 기준으로 스케일 계수 s를 계산합니다.
+1. **최대 최소 값 찾기**
+    - points의 점을 모두 순회하며 `minX, maxX, minY, maxY`를 구합니다.
+
+2. **원본 경로의 폭과 높이 계산**
+   - `w = maxX - minX , h = maxY - minY`와 같은 식으로 원본 points의 폭과 높이를 계산합니다.
+
+3. **정규화 스케일 계산**
+    - 경로가 SVG_BOX_SIZE에 들어오도록 더 큰 길이를 기준으로 스케일 계수 s를 계산합니다.
 `s = SVG_BOX_SIZE / max(w, h)`
-중앙 정렬을 위한 오프셋 계산 : 스케일 적용 후, 남는 여백을 양쪽에 동일하게 분배하기 위해 경로가 박스의 중앙에 위치하게 하는 오프셋을 계산합니다.
 
-```javascript
-const offX = (plotto.SVG_BOX_SIZE - newW) / 2;
-const offY = (plotto.SVG_BOX_SIZE - newH) / 2;
-```
+4. **중앙 정렬을 위한 오프셋 계산**
+    - 스케일 적용 후, 남는 여백을 양쪽에 동일하게 분배하기 위해 경로가 박스의 중앙에 위치하게 하는 오프셋을 계산합니다.
 
-좌표 변환 : 모든 점에 대해 다음과 같은 변환을 적용합니다.
-**원점 이동**: (p.x - minX, p.y - minY), **스케일 적용** : 곱하기 s, **오프셋 적용** : + offX / offY
-이때, pen 상태는 유지합니다.
-좌표 변환 이후, 출력좌표는 항상 0 ~ SVG_BOX_SIZE 범위 내에 위치합니다.
+      ```javascript
+      const offX = (plotto.SVG_BOX_SIZE - newW) / 2;
+      const offY = (plotto.SVG_BOX_SIZE - newH) / 2;
+      ```
+
+5. **좌표 변환**
+- 모든 점에 대해 다음과 같은 변환을 적용합니다.
+
+    (1) **원점 이동**: (p.x - minX, p.y - minY)
+
+    (2) **스케일 적용** : 곱하기 s
+
+    (3) **오프셋 적용** : + offX / offY
+
+  이때, pen 상태는 유지합니다. <br>좌표 변환 이후, 출력좌표는 항상 `0 ~ SVG_BOX_SIZE` 범위 내에 위치합니다.
 
 ### mapBoxToRobotTargets(points, k = 1.0, flipY = false)
 
-정규화 된 points 기준(normalizeToBox를 거친 points 배열 기준) 로봇 작업 좌표계로 변환하는 함수입니다.
+정규화된 points 기준(normalizeToBox를 거친 points 배열 기준) 로봇 작업 좌표계로 변환하는 함수입니다. <br>
 SVG 경로를 로봇 펜이 따라갈 절대 위치 좌표로 매핑합니다.
 
-#### 실행 동작
+**실행 동작**
 
 1. **로봇 기준점 계산**
     - `const home = plotto.fkPenXY_deg(0, 0);`으로 joint1, joint2가 각각 0도일 때 <br>펜 끝 위치를 home으로 사용합니다. 
