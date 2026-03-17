@@ -13,7 +13,7 @@ Dashboard는 사용자 입력을 수집하여 Spine 모듈에 전달하고, Sket
 
 ## 2. 대시보드 구성 개요
 
-![](https://github.com/user-attachments/assets/25390e22-7ff0-4161-bba8-ac434d225a20)
+![](https://github.com/user-attachments/assets/5882dc49-e9ee-4a20-88c2-370af46de1d3)
 
 대시보드는 크게 다음 세 가지 기능으로 구성됩니다.
 
